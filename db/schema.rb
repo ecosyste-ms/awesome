@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -73,7 +73,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_000000) do
     t.json "repository"
     t.bigint "stars", default: 0
     t.datetime "updated_at", null: false
-    t.string "url"
+    t.citext "url"
     t.index ["keywords"], name: "index_projects_on_keywords", using: :gin
     t.index ["last_sync_attempt_at"], name: "index_projects_on_last_sync_attempt_at", where: "(last_sync_attempt_at IS NOT NULL)"
     t.index ["last_synced_at"], name: "index_projects_on_last_synced_at"
