@@ -148,6 +148,25 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, '<title>test-rss-list</title>'
   end
 
+  test 'returns not modified for an unchanged rss feed' do
+    get '/lists.rss'
+    assert_response :success
+    etag = response.headers['ETag']
+    last_modified = response.headers['Last-Modified']
+
+    get '/lists.rss', headers: { 'If-None-Match' => etag }
+    assert_response :not_modified
+
+    get '/lists.rss', headers: { 'If-Modified-Since' => last_modified }
+    assert_response :not_modified
+
+    create(:list, url: 'https://github.com/awesome/newer-list', projects_count: 30,
+      repository: { 'fork' => false, 'archived' => false })
+    get '/lists.rss', headers: { 'If-None-Match' => etag }
+    assert_response :success
+    assert_includes response.body, '<title>newer-list</title>'
+  end
+
   test 'handles null byte in query parameter' do
     get '/', params: { query: "test\x00query" }
     assert_response :success
