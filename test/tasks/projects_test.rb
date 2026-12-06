@@ -71,19 +71,18 @@ class ProjectsTaskTest < ActiveSupport::TestCase
     create(:list_project, list: shared_list, project: kept)
     create(:list_project, list: shared_list, project: newest)
     create(:list_project, list: shared_list, project: second_tool)
-    kept.update_columns(updated_at: 1.day.ago)
-    shared_list.update_columns(updated_at: 1.day.ago)
+    touched = [kept, moved_entry, moved_entry.list, shared_list]
+    touched.each { |record| record.update_columns(updated_at: 1.day.ago) }
 
     output, = capture_io { Rake::Task['projects:merge_case_duplicates'].execute }
 
     assert_equal [kept.id, first_tool.id, other.id].sort, Project.pluck(:id).sort
     assert_equal kept.id, moved_entry.reload.project_id
     assert_equal [kept.id, first_tool.id].sort, shared_list.list_projects.pluck(:project_id).sort
-    assert_equal 2, shared_list.reload.projects_count
-    assert_operator shared_list.updated_at, :>, 1.hour.ago
-    assert_operator kept.reload.updated_at, :>, 1.hour.ago
+    assert_equal [1, 2], [moved_entry.list, shared_list].map { |list| list.reload.projects_count }
+    touched.each { |record| assert_operator record.reload.updated_at, :>, 1.hour.ago }
     assert_includes output, 'merged 3 case duplicate projects into 2 projects'
-    assert_includes output, 'moved 2 list entries, dropped 1 and recounted 1 lists'
+    assert_includes output, 'moved 2 list entries, dropped 1 and recounted 2 lists'
   ensure
     # The test's rollback restores the column too, but changing it here also
     # clears prepared statements that expect a varchar url.

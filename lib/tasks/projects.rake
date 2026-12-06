@@ -39,9 +39,17 @@ namespace :projects do
         WHERE id <> keeper_id
       SQL
 
-      # Move each list's entry to the kept project unless the list already has one.
+      # Collect the lists with entries on removed projects before those entries
+      # move to the kept projects.
+      connection.execute(<<~SQL)
+        CREATE TEMPORARY TABLE affected_lists ON COMMIT DROP AS
+        SELECT DISTINCT list_id FROM list_projects WHERE project_id IN (SELECT id FROM duplicate_projects)
+      SQL
+
+      # Move each list's entry to the kept project unless the list already has
+      # one. Moved entries are touched so their cached JSON expires.
       moved = connection.update(<<~SQL)
-        UPDATE list_projects SET project_id = moved.keeper_id
+        UPDATE list_projects SET project_id = moved.keeper_id, updated_at = NOW()
         FROM (
           SELECT DISTINCT ON (list_projects.list_id, duplicate_projects.keeper_id)
             list_projects.id, duplicate_projects.keeper_id
@@ -57,17 +65,14 @@ namespace :projects do
       SQL
 
       # The entries left on removed projects repeat an entry their list already
-      # has, so drop them and recount those lists.
-      connection.execute(<<~SQL)
-        CREATE TEMPORARY TABLE shrunk_lists ON COMMIT DROP AS
-        SELECT DISTINCT list_id FROM list_projects WHERE project_id IN (SELECT id FROM duplicate_projects)
-      SQL
+      # has, so drop them. Then recount every list that had an entry on a
+      # removed project and touch it so its cached pages and JSON expire.
       dropped = connection.delete("DELETE FROM list_projects WHERE project_id IN (SELECT id FROM duplicate_projects)")
       recounted = connection.update(<<~SQL)
         UPDATE lists SET updated_at = NOW(), projects_count = (
           SELECT COUNT(*) FROM list_projects WHERE list_projects.list_id = lists.id
         )
-        WHERE id IN (SELECT list_id FROM shrunk_lists)
+        WHERE id IN (SELECT list_id FROM affected_lists)
       SQL
 
       merged = connection.delete("DELETE FROM projects WHERE id IN (SELECT id FROM duplicate_projects)")
