@@ -93,4 +93,12 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get projects_path(owner: "HiddenOwner")
     assert_response :not_found
   end
+
+  test "lookup redirects conditional requests to the project" do
+    project = create(:project, last_synced_at: 1.hour.ago)
+
+    post lookup_projects_path, params: { url: project.url }, headers: { 'If-Modified-Since' => 1.day.from_now.httpdate }
+
+    assert_redirected_to project_url(project)
+  end
 end

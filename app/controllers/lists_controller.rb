@@ -35,8 +35,7 @@ class ListsController < ApplicationController
       format.rss do
         scope = scope.reorder(created_at: :desc)
         @pagy, @lists = pagy(scope, items: 100)
-        fresh_when(@lists, public: true)
-        render layout: false
+        render layout: false if stale?(@lists, public: true)
       end
     end
   end
