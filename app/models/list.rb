@@ -412,8 +412,9 @@ class List < ApplicationRecord
     # This is MUCH faster than N individual find_or_create_by calls
     urls = links.map { |link| link[:url] }
 
-    # Find existing projects in one query
-    existing_projects = Project.where(url: urls).index_by(&:url)
+    # Find existing projects in one query, keyed by URL regardless of letter
+    # case to match the case-insensitive projects.url column
+    existing_projects = Project.where(url: urls).index_by { |project| project.url.downcase }
 
     # Collect new projects to insert
     new_project_attrs = []
@@ -421,7 +422,7 @@ class List < ApplicationRecord
 
     links.each do |link|
       url = link[:url]
-      project = existing_projects[url]
+      project = existing_projects[url.downcase]
 
       unless project
         new_project_attrs << { url: url, created_at: Time.current, updated_at: Time.current }
@@ -436,7 +437,7 @@ class List < ApplicationRecord
     if new_project_attrs.any?
       Project.insert_all(new_project_attrs, unique_by: :url)
       # Reload to get the newly created projects
-      existing_projects = Project.where(url: urls).index_by(&:url)
+      existing_projects = Project.where(url: urls).index_by { |project| project.url.downcase }
     end
 
     # Batch sync projects (max 100 at a time to avoid overwhelming queue)
@@ -452,7 +453,7 @@ class List < ApplicationRecord
     list_projects_to_update = []
 
     links.each do |link|
-      project = existing_projects[link[:url]]
+      project = existing_projects[link[:url].downcase]
       next unless project
 
       list_project = existing_list_projects[project.id]
@@ -508,7 +509,7 @@ class List < ApplicationRecord
       end
     end
 
-    all_links.uniq { |link| link[:url] }
+    all_links.uniq { |link| link[:url].downcase }
   end
 
   # Links into the list's own repository (e.g. anchors, CONTRIBUTING.md) are
