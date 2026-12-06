@@ -68,7 +68,7 @@ paths:
           schema:
             type: string
           required: true
-          description: Project slug in `host/owner/name` form, matched regardless of letter case. Percent-encoding the slashes is recommended. Slashes sent as-is also work, but a slug ending in `/lists` or `/ping` is treated as that nested route when the slug before it is also a project. A numeric project ID is also accepted and redirects to the slug URL.
+          description: Project slug in `host/owner/name` form. Percent-encoding the slashes is recommended. Slashes sent as-is also work, but a slug ending in `/lists` or `/ping` is treated as that nested route when the slug before it is also a project. A numeric project ID is also accepted and redirects to the slug URL.
           example: github.com/bcoe/awesome-cross-platform-nodejs
       responses:
         200:
@@ -89,7 +89,7 @@ paths:
           schema:
             type: string
           required: true
-          description: Project slug in `host/owner/name` form, matched regardless of letter case. Percent-encoding the slashes is recommended. Slashes sent as-is also work, but a slug ending in `/lists` or `/ping` is treated as that nested route when the slug before it is also a project. A numeric project ID is also accepted and redirects to the slug URL.
+          description: Project slug in `host/owner/name` form. Percent-encoding the slashes is recommended. Slashes sent as-is also work, but a slug ending in `/lists` or `/ping` is treated as that nested route when the slug before it is also a project. A numeric project ID is also accepted and redirects to the slug URL.
           example: github.com/bcoe/awesome-cross-platform-nodejs
         - name: page
           in: query
@@ -152,7 +152,7 @@ paths:
                   $ref: '#/components/schemas/List'
   /projects/lookup:
     get:
-      description: Look up a project by URL, matched regardless of letter case. If no project exists for the URL, one is created and a sync is enqueued, so the response may not include repository data yet. A sync is also enqueued for a project that hasn't been synced in the last day. Projects with blocked topics or hidden owners return 404.
+      description: Look up a project by URL. If no project exists for the URL, one is created and a sync is enqueued, so the response may not include repository data yet. A sync is also enqueued for a project that hasn't been synced in the last day. Projects with blocked topics or hidden owners return 404.
       operationId: lookupProject
       tags:
         - projects

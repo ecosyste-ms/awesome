@@ -48,27 +48,6 @@ class Api::V1::ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [[project.id]], SyncProjectWorker.jobs.map { |job| job['args'] }
   end
 
-  test 'lookup returns the tracked project for a URL with uppercase letters' do
-    project = create(:project, url: 'https://github.com/Owner/Repo', last_synced_at: Time.current)
-
-    assert_no_difference 'Project.count' do
-      get lookup_api_v1_projects_path, params: { url: 'https://github.com/Owner/Repo' }
-    end
-
-    assert_response :success
-    assert_equal project.id, response.parsed_body['id']
-    assert_empty SyncProjectWorker.jobs
-  end
-
-  test 'project slugs match regardless of letter case' do
-    project = create(:project, url: 'https://github.com/Owner/Repo', last_synced_at: Time.current)
-
-    get '/api/v1/projects/github.com/owner/repo'
-
-    assert_response :success
-    assert_equal project.id, response.parsed_body['id']
-  end
-
   test 'lookup returns not found when the owner is hidden' do
     hidden = create(:project, owner_record: create(:owner, :hidden), last_synced_at: 2.days.ago)
     Project.any_instance.expects(:sync_async).never
