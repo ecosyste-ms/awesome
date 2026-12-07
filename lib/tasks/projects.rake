@@ -24,17 +24,30 @@ namespace :projects do
     ActiveRecord::Base.transaction do
       connection.execute("SET LOCAL statement_timeout = 0")
 
+      # Reads only the url index, so the repository JSON below is fetched for
+      # the duplicates alone.
+      connection.execute(<<~SQL)
+        CREATE TEMPORARY TABLE duplicate_urls ON COMMIT DROP AS
+        SELECT url FROM (
+          SELECT url, COUNT(*) OVER (PARTITION BY LOWER(url)) AS copies
+          FROM projects
+          WHERE url IS NOT NULL
+        ) counted
+        WHERE copies > 1
+      SQL
+      connection.execute("ANALYZE duplicate_urls")
+
       # Of the projects whose URLs only differ in letter case, keep the one
       # whose URL matches its repository's html_url, otherwise the oldest.
       connection.execute(<<~SQL)
         CREATE TEMPORARY TABLE duplicate_projects ON COMMIT DROP AS
         SELECT id, keeper_id FROM (
-          SELECT id, FIRST_VALUE(id) OVER (
-            PARTITION BY LOWER(url)
-            ORDER BY (url = (repository ->> 'html_url')) IS TRUE DESC, id
+          SELECT projects.id, FIRST_VALUE(projects.id) OVER (
+            PARTITION BY LOWER(projects.url)
+            ORDER BY (projects.url = (projects.repository ->> 'html_url')) IS TRUE DESC, projects.id
           ) AS keeper_id
           FROM projects
-          WHERE LOWER(url) IN (SELECT LOWER(url) FROM projects GROUP BY LOWER(url) HAVING COUNT(*) > 1)
+          JOIN duplicate_urls ON duplicate_urls.url = projects.url
         ) ranked
         WHERE id <> keeper_id
       SQL
