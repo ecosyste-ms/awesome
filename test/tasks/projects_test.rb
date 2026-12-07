@@ -57,6 +57,32 @@ class ProjectsTaskTest < ActiveSupport::TestCase
     end
   end
 
+  test 'merge_case_duplicates merges projects whose urls only differ in letter case' do
+    oldest = create(:project, url: 'https://github.com/owner/repo')
+    kept = create(:project, url: 'https://github.com/Owner/Repo', repository: { 'html_url' => 'https://github.com/Owner/Repo' })
+    newest = create(:project, url: 'https://github.com/OWNER/REPO')
+    first_tool = create(:project, url: 'https://github.com/example/tool')
+    second_tool = create(:project, url: 'https://github.com/Example/Tool')
+    other = create(:project, url: 'https://github.com/other/repo')
+    moved_entry = create(:list_project, project: oldest)
+    shared_list = create(:list, projects_count: 3)
+    create(:list_project, list: shared_list, project: kept)
+    create(:list_project, list: shared_list, project: newest)
+    create(:list_project, list: shared_list, project: second_tool)
+    touched = [kept, moved_entry, moved_entry.list, shared_list]
+    touched.each { |record| record.update_columns(updated_at: 1.day.ago) }
+
+    output, = capture_io { Rake::Task['projects:merge_case_duplicates'].execute }
+
+    assert_equal [kept.id, first_tool.id, other.id].sort, Project.pluck(:id).sort
+    assert_equal kept.id, moved_entry.reload.project_id
+    assert_equal [kept.id, first_tool.id].sort, shared_list.list_projects.pluck(:project_id).sort
+    assert_equal [1, 2], [moved_entry.list, shared_list].map { |list| list.reload.projects_count }
+    touched.each { |record| assert_operator record.reload.updated_at, :>, 1.hour.ago }
+    assert_includes output, 'merged 3 case duplicate projects into 2 projects'
+    assert_includes output, 'moved 2 list entries, dropped 1 and recounted 2 lists'
+  end
+
   def enqueue_projects
     Rake::Task['projects:sync'].reenable
     Rake::Task['projects:sync'].invoke
