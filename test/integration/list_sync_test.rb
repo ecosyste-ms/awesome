@@ -175,6 +175,26 @@ class ListSyncTest < ActionDispatch::IntegrationTest
     assert_not ListProject.exists?(removed.id)
   end
 
+  test 'sync links entries to tracked projects regardless of URL letter case' do
+    project = create(:project, url: 'https://github.com/Example/Tool', last_synced_at: Time.current)
+    stub_request(:get, @readme_url).to_return(body: <<~README)
+      ## Software
+      - [Tool](https://github.com/example/tool) - Lowercase link
+      - [Tool again](https://github.com/EXAMPLE/TOOL#readme) - Uppercase link
+    README
+
+    2.times do
+      assert_no_difference 'Project.count' do
+        SyncListWorker.new.perform(@list.id)
+      end
+
+      assert_nil @list.reload.last_sync_attempt_at
+      assert_equal [project.id], @list.list_projects.pluck(:project_id)
+      assert_equal 1, @list.projects_count
+    end
+    assert_equal 'Tool', @list.list_projects.first.name
+  end
+
   test 'a failed import does not advance the successful sync timestamp' do
     @list.update_columns(last_synced_at: 2.days.ago, projects_count: 10)
     synced_at = @list.reload.last_synced_at

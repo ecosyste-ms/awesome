@@ -65,6 +65,30 @@ class ProjectTest < ActiveSupport::TestCase
     assert_not Project.exists?(project.id)
   end
 
+  test "urls are unique regardless of letter case" do
+    create(:project, url: 'https://github.com/Owner/Repo')
+
+    assert_not Project.new(url: 'https://github.com/owner/repo').valid?
+    assert_no_difference 'Project.count' do
+      Project.insert_all([{ url: 'https://github.com/OWNER/REPO' }], unique_by: :url)
+    end
+  end
+
+  test "check_url deletes a project that redirects to a differently cased tracked url" do
+    existing_project = create(:project, url: 'https://github.com/owner/repo')
+    project = create(:project, url: 'https://github.com/owner/old-name')
+
+    stub_request(:get, 'https://github.com/owner/old-name')
+      .to_return(status: 301, headers: { 'Location' => 'https://github.com/Owner/Repo' })
+    stub_request(:get, 'https://github.com/Owner/Repo')
+      .to_return(status: 200, body: 'Success')
+
+    project.check_url
+
+    assert Project.exists?(existing_project.id)
+    assert_not Project.exists?(project.id)
+  end
+
   test "check_url handles general errors gracefully" do
     project = create(:project, url: 'https://github.com/user/repo')
 

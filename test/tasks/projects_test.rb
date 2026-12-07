@@ -58,6 +58,8 @@ class ProjectsTaskTest < ActiveSupport::TestCase
   end
 
   test 'merge_case_duplicates merges projects whose urls only differ in letter case' do
+    # Case duplicates can only exist while projects.url is case-sensitive
+    ActiveRecord::Base.connection.change_column :projects, :url, :string
     oldest = create(:project, url: 'https://github.com/owner/repo')
     kept = create(:project, url: 'https://github.com/Owner/Repo', repository: { 'html_url' => 'https://github.com/Owner/Repo' })
     newest = create(:project, url: 'https://github.com/OWNER/REPO')
@@ -81,6 +83,10 @@ class ProjectsTaskTest < ActiveSupport::TestCase
     touched.each { |record| assert_operator record.reload.updated_at, :>, 1.hour.ago }
     assert_includes output, 'merged 3 case duplicate projects into 2 projects'
     assert_includes output, 'moved 2 list entries, dropped 1 and recounted 2 lists'
+  ensure
+    # The test's rollback restores the column too, but changing it here also
+    # clears prepared statements that expect a varchar url.
+    ActiveRecord::Base.connection.change_column :projects, :url, :citext
   end
 
   def enqueue_projects
