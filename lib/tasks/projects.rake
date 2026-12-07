@@ -39,15 +39,11 @@ namespace :projects do
         WHERE id <> keeper_id
       SQL
 
-      # Collect the lists with entries on removed projects before those entries
-      # move to the kept projects.
       connection.execute(<<~SQL)
         CREATE TEMPORARY TABLE affected_lists ON COMMIT DROP AS
         SELECT DISTINCT list_id FROM list_projects WHERE project_id IN (SELECT id FROM duplicate_projects)
       SQL
 
-      # Move each list's entry to the kept project unless the list already has
-      # one. Moved entries are touched so their cached JSON expires.
       moved = connection.update(<<~SQL)
         UPDATE list_projects SET project_id = moved.keeper_id, updated_at = NOW()
         FROM (
@@ -64,9 +60,6 @@ namespace :projects do
         WHERE list_projects.id = moved.id
       SQL
 
-      # The entries left on removed projects repeat an entry their list already
-      # has, so drop them. Then recount every list that had an entry on a
-      # removed project and touch it so its cached pages and JSON expire.
       dropped = connection.delete("DELETE FROM list_projects WHERE project_id IN (SELECT id FROM duplicate_projects)")
       recounted = connection.update(<<~SQL)
         UPDATE lists SET updated_at = NOW(), projects_count = (
@@ -76,7 +69,6 @@ namespace :projects do
       SQL
 
       merged = connection.delete("DELETE FROM projects WHERE id IN (SELECT id FROM duplicate_projects)")
-      # Expire cached pages and JSON for kept projects that gained list entries.
       kept = connection.update("UPDATE projects SET updated_at = NOW() WHERE id IN (SELECT keeper_id FROM duplicate_projects)")
 
       puts "[awesome] merged #{merged} case duplicate projects into #{kept} projects"
