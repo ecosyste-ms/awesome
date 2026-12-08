@@ -323,4 +323,47 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal Project::SYNC_BATCH_SIZE - Project::SYNC_RETRY_BATCH_SIZE,
                  (queued_ids & first_attempt_projects.map(&:id)).length
   end
+
+  test "sync_list creates a list when the readme has enough independent project links" do
+    project = build(:project,
+      url: 'https://github.com/example/awesome-tools',
+      keywords: ['awesome-list'],
+      readme: project_links_readme((1..30).map { |n| "https://github.com/example/project#{n}" })
+    )
+
+    assert_difference 'List.count', 1 do
+      project.sync_list
+    end
+
+    assert_equal project.url, List.order(:created_at).last.url
+  end
+
+  test "sync_list does not create a list with too few independent project links" do
+    project = build(:project,
+      url: 'https://github.com/example/awesome-tools',
+      keywords: ['awesome-list'],
+      readme: project_links_readme((1..29).map { |n| "https://github.com/example/project#{n}" })
+    )
+
+    assert_no_difference 'List.count' do
+      project.sync_list
+    end
+  end
+
+  test "sync_list ignores readme entries that link back to the project homepage" do
+    project = build(:project,
+      url: 'https://github.com/thatguysam/marvelorder',
+      keywords: ['awesome-list'],
+      repository: { 'homepage' => 'https://marvelorder.com/' },
+      readme: project_links_readme((1..35).map { |n| "https://marvelorder.com/en/movie-#{n}" })
+    )
+
+    assert_no_difference 'List.count' do
+      project.sync_list
+    end
+  end
+
+  def project_links_readme(urls)
+    "## Projects\n" + urls.map { |url| "- [#{url}](#{url}) - A project" }.join("\n")
+  end
 end

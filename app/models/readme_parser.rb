@@ -59,6 +59,41 @@ class ReadmeParser
     links
   end
 
+  def project_links(self_urls: [])
+    all_links = []
+
+    parse_links.each do |category, sub_categories|
+      sub_categories.each do |sub_category, links|
+        links.each do |link|
+          next unless link[:url].present?
+          next unless link[:url].start_with?('http')
+          next if self_link?(link[:url], self_urls)
+          link[:category] = category
+          link[:sub_category] = sub_category
+          link[:url] = link[:url].split('#').first
+          all_links << link
+        end
+      end
+    end
+
+    all_links.uniq { |link| link[:url].downcase }
+  end
+
+  # Links into the project itself (anchors, contributing guides, its homepage)
+  # are not independent projects, but URLs that merely share it as a prefix are.
+  def self_link?(link_url, self_urls)
+    link = comparable_url(link_url)
+    Array(self_urls).any? do |self_url|
+      own = comparable_url(self_url)
+      next false if own.blank?
+      link == own || link.start_with?("#{own}/", "#{own}#", "#{own}?")
+    end
+  end
+
+  def comparable_url(url)
+    url.to_s.downcase.sub(/\Ahttps?:\/\//, '').chomp('/')
+  end
+
   # README prose without code, HTML or URLs
   def text
     Commonmarker.parse(readme).walk.filter_map { |node| node.string_content if node.type == :text }.join(' ').gsub(%r{https?://\S+}, ' ').squish

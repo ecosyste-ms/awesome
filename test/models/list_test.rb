@@ -1,6 +1,11 @@
 require 'test_helper'
 
 class ListTest < ActiveSupport::TestCase
+  teardown do
+    SyncProjectWorker.clear
+    SyncListWorker.clear
+  end
+
   test 'detects the natural language of the README' do
     list = List.new(url: 'https://github.com/example/awesome-python-cn', readme: <<~README)
       # 精选 Python 资源
@@ -76,5 +81,61 @@ class ListTest < ActiveSupport::TestCase
 
     assert_equal ['https://github.com/example/awesome-nodejs', 'https://github.com/example/awesome-electron'],
       list.readme_links.map { |link| link[:url] }
+  end
+
+  test 'readme links skip links into the project homepage' do
+    list = List.new(
+      url: 'https://github.com/example/project',
+      repository: { 'homepage' => 'https://project.example.com/' },
+      readme: <<~README
+        ## Resources
+        - [Guide](https://project.example.com/guide) - Project documentation.
+        - [Mirror](http://PROJECT.example.com) - Project homepage.
+        - [Tool](https://github.com/example/tool) - A tool.
+      README
+    )
+
+    assert_equal ['https://github.com/example/tool'], list.readme_links.map { |link| link[:url] }
+  end
+
+  test 'sync unhides a project whose matching list has too few project links' do
+    readme = "## Projects\n" + (1..29).map do |n|
+      "- [Project #{n}](https://github.com/example/project#{n}) - A project"
+    end.join("\n")
+    list = create(:list, url: 'https://github.com/example/not-a-list', readme: readme, repository: {})
+    list.update_column(:displayable, true)
+    project = create(:project, url: list.url)
+
+    list.stubs(:check_url)
+    list.stubs(:fetch_repository).returns(true)
+    list.stubs(:fetch_readme).returns(true)
+
+    assert_no_difference 'List.count' do
+      list.sync
+    end
+
+    assert_not list.reload.displayable
+    assert_not project.reload.list
+  end
+
+  test 'sync keeps a list whose readme has enough independent project links' do
+    readme = "## Projects\n" + (1..30).map do |n|
+      "- [Project #{n}](https://github.com/example/project#{n}) - A project"
+    end.join("\n")
+    list = create(:list, url: 'https://github.com/example/awesome-projects', readme: readme, repository: {}, projects_count: 0)
+    project = create(:project, url: list.url)
+
+    list.stubs(:check_url)
+    list.stubs(:fetch_repository).returns(true)
+    list.stubs(:fetch_readme).returns(true)
+
+    assert_no_difference 'List.count' do
+      list.sync
+    end
+
+    assert_equal 30, list.reload.projects_count
+    assert_equal 30, list.list_projects.count
+    assert list.displayable
+    assert project.reload.list
   end
 end

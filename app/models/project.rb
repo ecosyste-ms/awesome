@@ -69,7 +69,7 @@ class Project < ApplicationRecord
   before_save :set_owner
 
   def set_is_list?
-    self.list = matching_list.present?
+    self.list = matching_list&.has_many_projects? || false
   end
 
   def set_stars
@@ -148,8 +148,17 @@ class Project < ApplicationRecord
 
   def sync_list
     return unless looks_like_list? && matching_list.blank?
+    return unless readme_project_links.length >= List::MINIMUM_PROJECTS
+
     list = List.find_or_create_by(url: url.chomp('/'))
     list.sync_async
+  end
+
+  def readme_project_links
+    return [] unless readme.present?
+
+    homepage = repository['homepage'] if repository.is_a?(Hash)
+    ReadmeParser.new(readme).project_links(self_urls: [url, homepage])
   end
 
   def repository_url
