@@ -33,7 +33,7 @@ class ReadmeParser
     current_sub_category = nil
     ignored = false
 
-    Commonmarker.parse(readme).walk do |node|
+    ListMarkdown::RENDERER.parse(readme).walk do |node|
       if node.type == :heading && node.header_level == 2
         current_category = plain_text(node)
         current_sub_category = nil
@@ -61,7 +61,7 @@ class ReadmeParser
 
   # README prose without code, HTML or URLs
   def text
-    Commonmarker.parse(readme).walk.filter_map { |node| node.string_content if node.type == :text }.join(' ').gsub(%r{https?://\S+}, ' ').squish
+    ListMarkdown::RENDERER.parse(readme).walk.filter_map { |node| node.string_content if node.type == :text }.join(' ').gsub(%r{https?://\S+}, ' ').squish
   end
 
   def entry_link(node)
@@ -73,7 +73,7 @@ class ReadmeParser
   end
 
   def inline_markdown(nodes)
-    nodes.map { |node| node.to_commonmark(plugins: { syntax_highlighter: nil }).delete_suffix("\n") }.join.strip
+    nodes.map { |node| ListMarkdown::RENDERER.to_commonmark(node).delete_suffix("\n") }.join.strip
   end
 
   def list_entry(node)
