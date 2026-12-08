@@ -376,6 +376,19 @@ class ProjectTest < ActiveSupport::TestCase
     end
   end
 
+  test "sync_list does not exclude projects hosted on a bare homepage's platform" do
+    project = build(:project,
+      url: 'https://github.com/example/awesome-tools',
+      keywords: ['awesome-list'],
+      repository: { 'homepage' => 'https://gitlab.com/' },
+      readme: project_links_readme((1..30).map { |n| "https://gitlab.com/example/project#{n}" })
+    )
+
+    assert_difference 'List.count', 1 do
+      project.sync_list
+    end
+  end
+
   def project_links_readme(urls)
     "## Projects\n" + urls.map { |url| "- [#{url}](#{url}) - A project" }.join("\n")
   end
