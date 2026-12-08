@@ -250,6 +250,29 @@ class ListSyncTest < ActionDispatch::IntegrationTest
     assert_equal 'See the [source](https://example.com/source) `MIT`.', entries.fetch('Example').description
   end
 
+  test 'sync preserves multiline descriptions on the list page' do
+    readme = +<<~'README'
+      ## Tools
+      - [Tool](https://example.org/tool) - First line
+        second line\
+        third line
+    README
+    # The list page requires at least 30 projects.
+    29.times { |i| readme << "- [Project #{i}](https://example.org/project-#{i})\n" }
+    stub_request(:get, @readme_url).to_return(body: readme)
+
+    SyncListWorker.new.perform(@list.id)
+
+    description = @list.list_projects.find_by!(name: 'Tool').description
+    assert_equal "First line\nsecond line\\\nthird line", description
+
+    get list_path(@list.reload)
+
+    assert_response :success
+    breaks = css_select('#list-entries a[href="https://example.org/tool"] ~ br')
+    assert_equal ['second line', 'third line'], breaks.map { |br| br.next_sibling.text.strip }
+  end
+
   test 'sync records the natural language of the README' do
     stub_request(:get, @readme_url).to_return(body: <<~README)
       # Awesome Deutschland

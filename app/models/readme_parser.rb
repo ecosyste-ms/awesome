@@ -73,7 +73,13 @@ class ReadmeParser
   end
 
   def inline_markdown(nodes)
-    nodes.map { |node| ListMarkdown::RENDERER.to_commonmark(node).delete_suffix("\n") }.join.strip
+    nodes.map do |node|
+      case node.type
+      when :softbreak then "\n"
+      when :linebreak then "\\\n"
+      else ListMarkdown::RENDERER.to_commonmark(node).delete_suffix("\n")
+      end
+    end.join.strip
   end
 
   def list_entry(node)
