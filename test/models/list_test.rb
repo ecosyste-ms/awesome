@@ -126,6 +126,19 @@ class ListTest < ActiveSupport::TestCase
     assert_equal ['https://github.com/example/tool'], list.readme_links.map { |link| link[:url] }
   end
 
+  test 'readme link normalization preserves trailing slashes inside query values' do
+    list = List.new(
+      url: 'https://github.com/example/project',
+      repository: {},
+      readme: <<~README
+        ## Resources
+        - [Renderer](https://example.org/render/?target=/) - A renderer.
+      README
+    )
+
+    assert_equal ['https://example.org/render?target=/'], list.readme_links.map { |link| link[:url] }
+  end
+
   test 'readme links ignore the homepage query when excluding project pages' do
     list = List.new(
       url: 'https://github.com/example/project',

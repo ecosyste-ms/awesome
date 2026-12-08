@@ -70,7 +70,9 @@ class ReadmeParser
           next if self_link?(link[:url], self_urls)
           link[:category] = category
           link[:sub_category] = sub_category
-          link[:url] = link[:url].split('#').first.chomp('/')
+          url_parts = link[:url].split('#').first.split('?', 2)
+          url_parts[0] = url_parts[0].chomp('/')
+          link[:url] = url_parts.join('?')
           all_links << link
         end
       end
