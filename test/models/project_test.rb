@@ -217,6 +217,24 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal "hello", project.readme
   end
 
+  test "fetch_readme falls back to raw readme for list candidates without archive metadata" do
+    project = build(:project,
+      url: 'https://github.com/example/awesome-tools',
+      keywords: ['awesome-list'],
+      repository: {
+        'html_url' => 'https://github.com/example/awesome-tools',
+        'default_branch' => 'main'
+      }
+    )
+    project.stubs(:save).returns(true)
+    stub_request(:get, 'https://github.com/example/awesome-tools/raw/main/README.md')
+      .to_return(status: 200, body: 'hello')
+
+    project.fetch_readme
+
+    assert_equal 'hello', project.readme
+  end
+
   test "sync preserves cached repository when repository refresh returns nil" do
     project = create(:project, repository: { "full_name" => "user/repo" }, last_synced_at: 2.days.ago)
     previous_last_synced_at = project.reload.last_synced_at

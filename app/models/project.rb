@@ -340,12 +340,30 @@ class Project < ApplicationRecord
   README_MAX_BYTES = 100_000
 
   def fetch_readme
-    return unless readme_file_name.present?
-    return unless download_url.present?
-    json = ecosystems_api_get(archive_url(readme_file_name))
-    return unless json
+    contents = nil
 
-    self.readme = json['contents'].to_s.byteslice(0, README_MAX_BYTES).scrub
+    if readme_file_name.present? && download_url.present?
+      begin
+        json = ecosystems_api_get(archive_url(readme_file_name))
+        contents = json['contents'] if json
+      rescue
+        Rails.logger.info "Error fetching readme archive for #{repository_url}"
+      end
+    end
+
+    if contents.blank? && looks_like_list?
+      begin
+        file_name = readme_file_name.presence || 'README.md'
+        response = PublicHttp.get(raw_url(file_name))
+        contents = response.body if response.success?
+      rescue
+        Rails.logger.info "Error fetching raw readme for #{repository_url}"
+      end
+    end
+
+    return if contents.blank?
+
+    self.readme = contents.to_s.byteslice(0, README_MAX_BYTES).scrub
     self.save
   rescue
     Rails.logger.info "Error fetching readme for #{repository_url}"
