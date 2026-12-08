@@ -98,6 +98,62 @@ class ListTest < ActiveSupport::TestCase
     assert_equal ['https://github.com/example/tool'], list.readme_links.map { |link| link[:url] }
   end
 
+  test 'readme links exclude the exact shared platform homepage but keep hosted projects' do
+    list = List.new(
+      url: 'https://github.com/example/project',
+      repository: { 'homepage' => 'https://github.com/' },
+      readme: <<~README
+        ## Resources
+        - [Platform](https://github.com/) - Shared platform homepage.
+        - [Tool](https://github.com/example/tool) - A tool.
+      README
+    )
+
+    assert_equal ['https://github.com/example/tool'], list.readme_links.map { |link| link[:url] }
+  end
+
+  test 'readme links keep repositories under a shared platform owner homepage' do
+    list = List.new(
+      url: 'https://github.com/example/project',
+      repository: { 'homepage' => 'https://github.com/example/' },
+      readme: <<~README
+        ## Resources
+        - [Owner](https://github.com/example) - Owner page.
+        - [Tool](https://github.com/example/tool/) - A tool.
+      README
+    )
+
+    assert_equal ['https://github.com/example/tool'], list.readme_links.map { |link| link[:url] }
+  end
+
+  test 'readme links ignore the homepage query when excluding project pages' do
+    list = List.new(
+      url: 'https://github.com/example/project',
+      repository: { 'homepage' => 'https://project.example.com/?ref=gh' },
+      readme: <<~README
+        ## Resources
+        - [Guide](https://project.example.com/guide) - Project documentation.
+        - [Tool](https://github.com/example/tool) - A tool.
+      README
+    )
+
+    assert_equal ['https://github.com/example/tool'], list.readme_links.map { |link| link[:url] }
+  end
+
+  test 'readme links deduplicate trailing slash variants' do
+    list = List.new(
+      url: 'https://github.com/example/project',
+      repository: {},
+      readme: <<~README
+        ## Resources
+        - [Tool](https://github.com/example/tool) - A tool.
+        - [Tool again](https://github.com/example/tool/) - The same tool.
+      README
+    )
+
+    assert_equal ['https://github.com/example/tool'], list.readme_links.map { |link| link[:url] }
+  end
+
   test 'sync unhides a project whose matching list has too few project links' do
     readme = "## Projects\n" + (1..29).map do |n|
       "- [Project #{n}](https://github.com/example/project#{n}) - A project"

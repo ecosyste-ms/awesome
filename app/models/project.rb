@@ -341,11 +341,15 @@ class Project < ApplicationRecord
 
   def fetch_readme
     contents = nil
+    retrieved = false
 
     if readme_file_name.present? && download_url.present?
       begin
         json = ecosystems_api_get(archive_url(readme_file_name))
-        contents = json['contents'] if json
+        if json && json.key?('contents')
+          contents = json['contents']
+          retrieved = true
+        end
       rescue
         Rails.logger.info "Error fetching readme archive for #{repository_url}"
       end
@@ -355,13 +359,16 @@ class Project < ApplicationRecord
       begin
         file_name = readme_file_name.presence || 'README.md'
         response = PublicHttp.get(raw_url(file_name))
-        contents = response.body if response.success?
+        if response.success?
+          contents = response.body
+          retrieved = true
+        end
       rescue
         Rails.logger.info "Error fetching raw readme for #{repository_url}"
       end
     end
 
-    return if contents.blank?
+    return unless retrieved
 
     self.readme = contents.to_s.byteslice(0, README_MAX_BYTES).scrub
     self.save

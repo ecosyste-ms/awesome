@@ -70,7 +70,7 @@ class ReadmeParser
           next if self_link?(link[:url], self_urls)
           link[:category] = category
           link[:sub_category] = sub_category
-          link[:url] = link[:url].split('#').first
+          link[:url] = link[:url].split('#').first.chomp('/')
           all_links << link
         end
       end
@@ -91,13 +91,18 @@ class ReadmeParser
     Array(self_urls).any? do |self_url|
       own = comparable_url(self_url)
       next false if own.blank?
-      next false if SHARED_PLATFORM_HOSTS.include?(own)
-      link == own || link.start_with?("#{own}/", "#{own}#", "#{own}?")
+
+      host, path = own.split('/', 2)
+      if SHARED_PLATFORM_HOSTS.include?(host) && (path.blank? || !path.include?('/'))
+        next link == own
+      end
+
+      link == own || link.start_with?("#{own}/")
     end
   end
 
   def comparable_url(url)
-    url.to_s.downcase.sub(/\Ahttps?:\/\//, '').chomp('/')
+    url.to_s.downcase.sub(/\Ahttps?:\/\//, '').split(/[?#]/, 2).first.to_s.chomp('/')
   end
 
   # README prose without code, HTML or URLs

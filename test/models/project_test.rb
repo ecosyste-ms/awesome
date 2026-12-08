@@ -217,6 +217,34 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal "hello", project.readme
   end
 
+  test "fetch_readme clears the cached readme after a successful empty response" do
+    project = build(:project, readme: "obsolete")
+    project.stubs(:readme_file_name).returns("README.md")
+    project.stubs(:download_url).returns("https://example.com/archive.tar.gz")
+    project.stubs(:archive_url).returns("https://example.com/readme")
+    project.stubs(:save).returns(true)
+
+    Project.stubs(:ecosystems_api_get).returns({ "contents" => "" })
+
+    project.fetch_readme
+
+    assert_equal "", project.readme
+  end
+
+  test "fetch_readme preserves the cached readme when retrieval fails" do
+    project = build(:project, readme: "cached")
+    project.stubs(:readme_file_name).returns("README.md")
+    project.stubs(:download_url).returns("https://example.com/archive.tar.gz")
+    project.stubs(:archive_url).returns("https://example.com/readme")
+    project.stubs(:save).returns(true)
+
+    Project.stubs(:ecosystems_api_get).returns(nil)
+
+    project.fetch_readme
+
+    assert_equal "cached", project.readme
+  end
+
   test "fetch_readme falls back to raw readme for list candidates without archive metadata" do
     project = build(:project,
       url: 'https://github.com/example/awesome-tools',
