@@ -72,9 +72,12 @@ class List < ApplicationRecord
     self.keywords = repository['topics'] if repository.present? && repository['topics'].present?
   end
 
+  # Re-reads the persisted count: concurrent sync jobs may hold a stale
+  # in-memory projects_count that no longer matches the database.
   def sync_matching_project_list_status
     project = Project.find_by(url: url)
-    is_list = has_many_projects? ? true : false
+    persisted_count = self.class.where(id: id).pick(:projects_count)
+    is_list = (persisted_count || 0) >= MINIMUM_PROJECTS
     project.update_column(:list, is_list) if project && project.list != is_list
   end
 

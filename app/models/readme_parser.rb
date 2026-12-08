@@ -81,13 +81,26 @@ class ReadmeParser
 
   # Links into the project itself (anchors, contributing guides, its homepage)
   # are not independent projects, but URLs that merely share it as a prefix are.
+  # The first self URL is the project's repository URL; a bare host matching its
+  # host (e.g. a homepage of "https://github.com/") is a shared platform, not a
+  # project-specific page, so it must not exclude every project on that host.
   def self_link?(link_url, self_urls)
     link = comparable_url(link_url)
+    platform_host = host_part(comparable_url(self_urls.first))
     Array(self_urls).any? do |self_url|
       own = comparable_url(self_url)
       next false if own.blank?
+      next false if bare_host?(own) && host_part(own) == platform_host
       link == own || link.start_with?("#{own}/", "#{own}#", "#{own}?")
     end
+  end
+
+  def bare_host?(comparable)
+    comparable.exclude?('/')
+  end
+
+  def host_part(comparable)
+    comparable.to_s.split('/').first
   end
 
   def comparable_url(url)
