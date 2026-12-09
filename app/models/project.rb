@@ -69,7 +69,7 @@ class Project < ApplicationRecord
   before_save :set_owner
 
   def set_is_list?
-    self.list = matching_list.present?
+    self.list = matching_list&.has_many_projects? || false
   end
 
   def set_stars
@@ -148,8 +148,17 @@ class Project < ApplicationRecord
 
   def sync_list
     return unless looks_like_list? && matching_list.blank?
+    return unless readme_project_links.length >= List::MINIMUM_PROJECTS
+
     list = List.find_or_create_by(url: url.chomp('/'))
     list.sync_async
+  end
+
+  def readme_project_links
+    return [] unless readme.present?
+
+    homepage = repository['homepage'] if repository.is_a?(Hash)
+    ReadmeParser.new(readme).project_links(self_urls: [url, homepage])
   end
 
   def repository_url
@@ -331,12 +340,37 @@ class Project < ApplicationRecord
   README_MAX_BYTES = 100_000
 
   def fetch_readme
-    return unless readme_file_name.present?
-    return unless download_url.present?
-    json = ecosystems_api_get(archive_url(readme_file_name))
-    return unless json
+    contents = nil
+    retrieved = false
 
-    self.readme = json['contents'].to_s.byteslice(0, README_MAX_BYTES).scrub
+    if readme_file_name.present? && download_url.present?
+      begin
+        json = ecosystems_api_get(archive_url(readme_file_name))
+        if json && json.key?('contents')
+          contents = json['contents']
+          retrieved = true
+        end
+      rescue
+        Rails.logger.info "Error fetching readme archive for #{repository_url}"
+      end
+    end
+
+    if contents.blank? && looks_like_list?
+      begin
+        file_name = readme_file_name.presence || 'README.md'
+        response = PublicHttp.get(raw_url(file_name))
+        if response.success?
+          contents = response.body
+          retrieved = true
+        end
+      rescue
+        Rails.logger.info "Error fetching raw readme for #{repository_url}"
+      end
+    end
+
+    return unless retrieved
+
+    self.readme = contents.to_s.byteslice(0, README_MAX_BYTES).scrub
     self.save
   rescue
     Rails.logger.info "Error fetching readme for #{repository_url}"

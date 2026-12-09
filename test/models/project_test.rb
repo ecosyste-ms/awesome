@@ -217,6 +217,52 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal "hello", project.readme
   end
 
+  test "fetch_readme clears the cached readme after a successful empty response" do
+    project = build(:project, readme: "obsolete")
+    project.stubs(:readme_file_name).returns("README.md")
+    project.stubs(:download_url).returns("https://example.com/archive.tar.gz")
+    project.stubs(:archive_url).returns("https://example.com/readme")
+    project.stubs(:save).returns(true)
+
+    Project.stubs(:ecosystems_api_get).returns({ "contents" => "" })
+
+    project.fetch_readme
+
+    assert_equal "", project.readme
+  end
+
+  test "fetch_readme preserves the cached readme when retrieval fails" do
+    project = build(:project, readme: "cached")
+    project.stubs(:readme_file_name).returns("README.md")
+    project.stubs(:download_url).returns("https://example.com/archive.tar.gz")
+    project.stubs(:archive_url).returns("https://example.com/readme")
+    project.stubs(:save).returns(true)
+
+    Project.stubs(:ecosystems_api_get).returns(nil)
+
+    project.fetch_readme
+
+    assert_equal "cached", project.readme
+  end
+
+  test "fetch_readme falls back to raw readme for list candidates without archive metadata" do
+    project = build(:project,
+      url: 'https://github.com/example/awesome-tools',
+      keywords: ['awesome-list'],
+      repository: {
+        'html_url' => 'https://github.com/example/awesome-tools',
+        'default_branch' => 'main'
+      }
+    )
+    project.stubs(:save).returns(true)
+    stub_request(:get, 'https://github.com/example/awesome-tools/raw/main/README.md')
+      .to_return(status: 200, body: 'hello')
+
+    project.fetch_readme
+
+    assert_equal 'hello', project.readme
+  end
+
   test "sync preserves cached repository when repository refresh returns nil" do
     project = create(:project, repository: { "full_name" => "user/repo" }, last_synced_at: 2.days.ago)
     previous_last_synced_at = project.reload.last_synced_at
@@ -322,5 +368,74 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal Project::SYNC_RETRY_BATCH_SIZE, (queued_ids & retry_projects.map(&:id)).length
     assert_equal Project::SYNC_BATCH_SIZE - Project::SYNC_RETRY_BATCH_SIZE,
                  (queued_ids & first_attempt_projects.map(&:id)).length
+  end
+
+  test "sync_list creates a list when the readme has enough independent project links" do
+    project = build(:project,
+      url: 'https://github.com/example/awesome-tools',
+      keywords: ['awesome-list'],
+      readme: project_links_readme((1..30).map { |n| "https://github.com/example/project#{n}" })
+    )
+
+    assert_difference 'List.count', 1 do
+      project.sync_list
+    end
+
+    assert_equal project.url, List.order(:created_at).last.url
+  end
+
+  test "sync_list does not create a list with too few independent project links" do
+    project = build(:project,
+      url: 'https://github.com/example/awesome-tools',
+      keywords: ['awesome-list'],
+      readme: project_links_readme((1..29).map { |n| "https://github.com/example/project#{n}" })
+    )
+
+    assert_no_difference 'List.count' do
+      project.sync_list
+    end
+  end
+
+  test "sync_list ignores readme entries that link back to the project homepage" do
+    project = build(:project,
+      url: 'https://github.com/thatguysam/marvelorder',
+      keywords: ['awesome-list'],
+      repository: { 'homepage' => 'https://marvelorder.com/' },
+      readme: project_links_readme((1..35).map { |n| "https://marvelorder.com/en/movie-#{n}" })
+    )
+
+    assert_no_difference 'List.count' do
+      project.sync_list
+    end
+  end
+
+  test "sync_list does not exclude every project when the homepage is a bare platform host" do
+    project = build(:project,
+      url: 'https://github.com/example/awesome-tools',
+      keywords: ['awesome-list'],
+      repository: { 'homepage' => 'https://github.com/' },
+      readme: project_links_readme((1..30).map { |n| "https://github.com/example/project#{n}" })
+    )
+
+    assert_difference 'List.count', 1 do
+      project.sync_list
+    end
+  end
+
+  test "sync_list does not exclude projects hosted on a bare homepage's platform" do
+    project = build(:project,
+      url: 'https://github.com/example/awesome-tools',
+      keywords: ['awesome-list'],
+      repository: { 'homepage' => 'https://gitlab.com/' },
+      readme: project_links_readme((1..30).map { |n| "https://gitlab.com/example/project#{n}" })
+    )
+
+    assert_difference 'List.count', 1 do
+      project.sync_list
+    end
+  end
+
+  def project_links_readme(urls)
+    "## Projects\n" + urls.map { |url| "- [#{url}](#{url}) - A project" }.join("\n")
   end
 end
