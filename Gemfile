@@ -40,7 +40,7 @@ gem 'appsignal'
 gem 'dalli'
 gem 'csv'
 gem 'ostruct'
-gem 'commonmarker'
+gem 'commonmarker', '~> 3.0'
 gem 'cld'
 
 group :development, :test do

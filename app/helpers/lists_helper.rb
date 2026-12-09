@@ -1,6 +1,6 @@
 module ListsHelper
   def list_description(description)
-    html = Commonmarker.to_html(description, plugins: { syntax_highlighter: nil })
+    html = ListMarkdown::RENDERER.to_html(description)
     sanitize(html, tags: %w[a code em strong del br], attributes: %w[href title])
   rescue Commonmarker::NestingDepthExceededError
     h(description)

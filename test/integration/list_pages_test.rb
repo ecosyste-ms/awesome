@@ -22,6 +22,17 @@ class ListPagesTest < ActionDispatch::IntegrationTest
     assert_select 'h3', text: '', count: 0
   end
 
+  test "entry descriptions preserve strikethrough, autolinks and line breaks" do
+    entry('Tool', description: "See ~~old docs~~\nhttps://example.org/guide")
+
+    get list_path(@list)
+
+    assert_response :success
+    assert_select '#list-entries del', text: 'old docs'
+    assert_select '#list-entries br'
+    assert_select '#list-entries a[href="https://example.org/guide"]', text: 'https://example.org/guide'
+  end
+
   test 'category links load entries beyond the first page and clear pagination' do
     201.times { |index| entry("Animal #{index}", category: 'Animals') }
     entry('Developer tool', category: 'Development', sub_category: 'Testing')
