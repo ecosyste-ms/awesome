@@ -8,4 +8,6 @@ Faraday.default_connection = Faraday::Connection.new do |builder|
   builder.adapter Faraday.default_adapter
 end
 
-Faraday.default_connection_options = Faraday::ConnectionOptions.new({timeout: 5, open_timeout: 5})
+Faraday.default_connection_options = Faraday::ConnectionOptions.new(
+  request: { timeout: 5, open_timeout: 5 }
+)
