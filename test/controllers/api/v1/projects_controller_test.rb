@@ -5,7 +5,7 @@ class Api::V1::ProjectsControllerTest < ActionDispatch::IntegrationTest
     @list = create(:list)
     @repository_project = create(:project, repository: { 'name' => 'Library' }, last_synced_at: Time.current, keywords: ['ruby'])
     @website = create(:project, repository: nil, last_synced_at: Time.current, keywords: ['ruby'])
-    awesome_list = create(:list)
+    awesome_list = create(:list, projects_count: List::MINIMUM_PROJECTS)
     @awesome_project = create(:project, url: awesome_list.url, repository: { 'name' => 'Awesome list' }, last_synced_at: Time.current, keywords: ['ruby'])
     [@awesome_project, @website, @repository_project].each do |project|
       create(:list_project, list: @list, project: project)

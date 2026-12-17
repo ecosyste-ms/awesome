@@ -3,6 +3,7 @@ class List < ApplicationRecord
   include SyncScheduling
 
   README_MAX_BYTES = 100_000
+  MINIMUM_PROJECTS = 30
   SYNC_BATCH_SIZE = 100
   SYNC_RETRY_BATCH_SIZE = 10
   SYNC_RETRY_INTERVAL = 1.hour
@@ -61,6 +62,7 @@ class List < ApplicationRecord
 
   before_save :set_stars
   before_save :set_keywords
+  after_save :sync_matching_project_list_status
 
   def set_stars
     self.stars = repository['stargazers_count'] if repository.present? && repository['stargazers_count'].present?
@@ -68,6 +70,15 @@ class List < ApplicationRecord
 
   def set_keywords
     self.keywords = repository['topics'] if repository.present? && repository['topics'].present?
+  end
+
+  # Re-reads the persisted count: concurrent sync jobs may hold a stale
+  # in-memory projects_count that no longer matches the database.
+  def sync_matching_project_list_status
+    project = Project.find_by(url: url)
+    persisted_count = self.class.where(id: id).pick(:projects_count)
+    is_list = (persisted_count || 0) >= MINIMUM_PROJECTS
+    project.update_column(:list, is_list) if project && project.list != is_list
   end
 
   def self.find_by_slug(slug)
@@ -168,7 +179,7 @@ class List < ApplicationRecord
   end
 
   def has_many_projects?
-    projects_count && projects_count > 29
+    projects_count && projects_count >= MINIMUM_PROJECTS
   end
 
   def not_awesome_stars?
@@ -257,7 +268,9 @@ class List < ApplicationRecord
       record_sync_attempt
       return
     end
-    load_projects
+
+    links = readme_links
+    load_projects(links)
     self.projects_count = list_projects.count
     set_primary_language
     set_list_of_lists
@@ -403,10 +416,8 @@ class List < ApplicationRecord
     ReadmeParser.new(readme).parse_links
   end
 
-  def load_projects
+  def load_projects(links = readme_links)
     return if readme.nil?
-
-    links = readme_links
 
     # Batch insert/update instead of individual operations
     # This is MUCH faster than N individual find_or_create_by calls
@@ -491,34 +502,13 @@ class List < ApplicationRecord
   end
 
   def readme_links
-    all_links = []
+    return [] unless readme.present?
 
-    parse_readme.each do |category, sub_categories|
-      sub_categories.each do |sub_category, links|
-        links.each do |link|
-          next unless link[:url].present?
-          next unless link[:url].start_with?('http')
-          next if links_to_self?(link[:url])
-          link[:category] = category
-          link[:sub_category] = sub_category
-          # strip anchor from url
-          link[:url] = link[:url].split('#').first
-          all_links << link
-          
-        end
-      end
-    end
-
-    all_links.uniq { |link| link[:url].downcase }
+    ReadmeParser.new(readme).project_links(self_urls: self_urls)
   end
 
-  # Links into the list's own repository (e.g. anchors, CONTRIBUTING.md) are
-  # not projects, but repos that merely share the URL as a prefix are, e.g.
-  # https://github.com/sindresorhus/awesome-nodejs on sindresorhus/awesome.
-  def links_to_self?(link_url)
-    link = link_url.downcase.sub(/\Ahttps?:\/\//, '').chomp('/')
-    own = url.downcase.sub(/\Ahttps?:\/\//, '')
-    link == own || link.start_with?("#{own}/", "#{own}#", "#{own}?")
+  def self_urls
+    [url, repository.is_a?(Hash) ? repository['homepage'] : nil]
   end
 
   def self.import_lists_from_sindresorhus
