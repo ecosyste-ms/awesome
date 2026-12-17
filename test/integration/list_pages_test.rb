@@ -140,6 +140,23 @@ class ListPagesTest < ActionDispatch::IntegrationTest
     assert_operator large_count, :<=, small_count + 1
   end
 
+  test 'sidebar counts are reused across filters until the list changes' do
+    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+    entry('Go tool', language: 'Go')
+    entry('Ruby tool', language: 'Ruby')
+
+    cold = count_selects { get list_path(@list), params: { language: 'Go' } }
+    warm = count_selects { get list_path(@list), params: { language: 'Ruby' } }
+    assert_equal cold - 4, warm
+    assert_select 'aside a.active', text: /Ruby/
+    assert_select 'aside a', text: /Go/
+
+    entry('Python tool', language: 'Python')
+    @list.touch
+    get list_path(@list), params: { language: 'Ruby' }
+    assert_select 'aside a', text: /Python/
+  end
+
   test 'cached fragments do not leak entries or active filters between requests' do
     entry('Go tool', language: 'Go')
     entry('Ruby tool', language: 'Ruby')
