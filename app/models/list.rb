@@ -179,6 +179,12 @@ class List < ApplicationRecord
     List.displayable.pluck(:keywords).flatten.reject(&:blank?).group_by(&:itself).transform_values(&:count).sort_by{|k,v| v}.reverse
   end
 
+  def self.top_topics
+    Rails.cache.fetch('lists/top_topics', expires_in: 1.hour, race_condition_ttl: 10.seconds) do
+      topics.first(500)
+    end
+  end
+
   def self.ignorable_topics
     ['hacktoberfest']
   end
