@@ -43,11 +43,12 @@
       <%== pagy_bootstrap_nav(@pagy) if @pagy.pages && @pagy.pages > 1 %>
     </div>
     <aside class="col-md-4" aria-label="Filter projects">
-      <% cache [@list, @filters, 'sidebar'] do %>
-        <%= render 'filters', title: 'Programming Languages', field: 'language', counts: @list.language_breakdown.first(10) %>
-        <%= render 'filters', title: 'Categories', field: 'category', counts: @list.category_counts %>
-        <%= render 'filters', title: 'Subcategories', field: 'sub_category', counts: @list.sub_category_counts %>
-        <%= render 'filters', title: 'Keywords', field: 'topic', counts: @list.project_topics.first(50) %>
+      <% counts = @list.sidebar_counts %>
+      <% cache [@list, @filters, 'sidebar', counts[:generation]] do %>
+        <%= render 'filters', title: 'Programming Languages', field: 'language', counts: counts[:language] %>
+        <%= render 'filters', title: 'Categories', field: 'category', counts: counts[:category] %>
+        <%= render 'filters', title: 'Subcategories', field: 'sub_category', counts: counts[:sub_category] %>
+        <%= render 'filters', title: 'Keywords', field: 'topic', counts: counts[:topic] %>
       <% end %>
     </aside>
   </div>

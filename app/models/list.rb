@@ -183,6 +183,18 @@ class List < ApplicationRecord
     ['hacktoberfest']
   end
 
+  def sidebar_counts
+    Rails.cache.fetch([self, 'sidebar_counts'], expires_in: 1.hour, race_condition_ttl: 10.seconds) do
+      {
+        generation: SecureRandom.hex(8),
+        language: language_breakdown.first(10),
+        category: category_counts,
+        sub_category: sub_category_counts,
+        topic: project_topics.first(50)
+      }
+    end
+  end
+
   def project_topics
     @project_topics ||= projects.pluck(:keywords).flatten.reject(&:blank?).group_by(&:itself).transform_values(&:count).sort_by{|k,v| v}.reject{|k,v| List.ignorable_topics.include?(k) }.reverse
   end
