@@ -130,6 +130,25 @@ class ListPagesTest < ActionDispatch::IntegrationTest
     assert_select 'script', text: 'alert(1)', count: 0
   end
 
+  test 'list pages skip project readmes and refresh links when repository data changes' do
+    project = create(:project, readme: 'Installation instructions', repository: {})
+    create(:list_project, list: @list, project: project, name: 'Tool')
+
+    get list_path(@list)
+    assert_select '#list-entries a[href=?]', project.url, text: 'Tool'
+    refute assigns(:list_projects).first.project.has_attribute?(:readme)
+    etag = response.headers['ETag']
+
+    project.update!(repository: { 'language' => 'Ruby' })
+    get list_path(@list), headers: { 'If-None-Match' => etag }
+    assert_response :success
+    assert_select '#list-entries a[href=?]', project_path(project), text: 'Tool'
+
+    get list_path(@list), params: { language: 'Ruby' }
+    assert_select '#list-entries a[href=?]', project_path(project), text: 'Tool'
+    refute assigns(:list_projects).first.project.has_attribute?(:readme)
+  end
+
   test 'database query count does not grow with the number of entries' do
     entry('First', language: 'Go', topics: ['tools'])
     small_count = count_selects { get list_path(@list) }
