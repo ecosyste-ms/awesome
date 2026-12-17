@@ -21,6 +21,22 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select 'h2', text: /\A\s*Awesome Lists\s*\z/
   end
 
+  test 'searches share keyword counts and refresh them after expiry' do
+    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+    get lists_path, params: { query: 'Test list' }
+    assert_select 'a.list-group-item', text: /test/
+
+    @list.update!(repository: { 'description' => 'Test list', 'topics' => ['ruby'] })
+    get lists_path, params: { query: 'other' }
+    assert_select 'a.list-group-item', text: /test/
+
+    travel 61.minutes do
+      get lists_path, params: { topic: 'ruby' }
+      assert_select 'a.list-group-item.active', text: /ruby/
+      assert_select 'a.list-group-item', text: /test/, count: 0
+    end
+  end
+
   test 'index heading includes filters without a total count' do
     @list.update!(primary_language: 'Ruby')
 
