@@ -4,6 +4,14 @@ class ListProject < ApplicationRecord
 
   scope :without_blocked_topics, -> { left_joins(:project).merge(Project.without_blocked_topics) }
 
+  def self.preload_entry_projects(entries)
+    ActiveRecord::Associations::Preloader.new(
+      records: entries,
+      associations: :project,
+      scope: Project.select(:id, :url, :repository, :updated_at)
+    ).call
+  end
+
   def to_s
     project.try(:name) || name
   end

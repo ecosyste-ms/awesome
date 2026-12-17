@@ -48,8 +48,9 @@ class ListsController < ApplicationController
       @list = List.find_by_slug!(params[:id])
       raise ActiveRecord::RecordNotFound unless @list.displayable?
       @filters = params.permit(:language, :topic, :category, :sub_category).to_h.reject { |_, value| value.blank? }
-      scope = @list.filtered_list_projects(@filters).includes(:project).order(:category, :sub_category, :id)
+      scope = @list.filtered_list_projects(@filters).order(:category, :sub_category, :id)
       @pagy, @list_projects = pagy_countless(scope, limit: 200)
+      ListProject.preload_entry_projects(@list_projects)
       fresh_when(etag: [@list, @filters, @pagy.page, @list_projects, @list_projects.map(&:project)], public: true)
     end
   end
