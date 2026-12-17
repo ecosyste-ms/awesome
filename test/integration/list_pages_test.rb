@@ -157,21 +157,47 @@ class ListPagesTest < ActionDispatch::IntegrationTest
     assert_select 'aside a', text: /Python/
   end
 
+  test 'a new filter cannot extend the lifetime of cached sidebar counts' do
+    project = entry('Go tool', language: 'Go').project
+    entry('Ruby tool', language: 'Ruby')
+    with_fragment_cache do
+      get list_path(@list)
+      assert_select 'aside a', text: /Go/
+
+      travel 59.minutes
+      project.update!(repository: { 'language' => 'Python' })
+      get list_path(@list), params: { language: 'Ruby' }
+      assert_select 'aside a', text: /Go/
+
+      travel 2.minutes
+      get list_path(@list), params: { language: 'Ruby' }
+      assert_select 'aside a.active', text: /Ruby/
+      assert_select 'aside a', text: /Python/
+      assert_select 'aside a', text: /Go/, count: 0
+    end
+  end
+
   test 'cached fragments do not leak entries or active filters between requests' do
     entry('Go tool', language: 'Go')
     entry('Ruby tool', language: 'Ruby')
+    with_fragment_cache do
+      get list_path(@list), params: { language: 'Go' }
+      get list_path(@list), params: { language: 'Ruby' }
+      assert_response :success
+      assert_select '#list-entries', text: /Ruby tool/
+      assert_select '#list-entries', text: /Go tool/, count: 0
+      assert_select 'aside a.active', text: /Ruby/
+      assert_select 'aside a.active', text: /Go/, count: 0
+    end
+  end
+
+  def with_fragment_cache
     original_caching = ActionController::Base.perform_caching
     original_cache = ActionController::Base.cache_store
     ActionController::Base.perform_caching = true
-    ActionController::Base.cache_store = ActiveSupport::Cache::MemoryStore.new
-
-    get list_path(@list), params: { language: 'Go' }
-    get list_path(@list), params: { language: 'Ruby' }
-    assert_response :success
-    assert_select '#list-entries', text: /Ruby tool/
-    assert_select '#list-entries', text: /Go tool/, count: 0
-    assert_select 'aside a.active', text: /Ruby/
-    assert_select 'aside a.active', text: /Go/, count: 0
+    ActionController::Base.cache_store = ActiveSupport::Cache::MemoryStore.new(expires_in: 1.hour)
+    Rails.stubs(:cache).returns(ActionController::Base.cache_store)
+    yield
   ensure
     ActionController::Base.perform_caching = original_caching
     ActionController::Base.cache_store = original_cache
