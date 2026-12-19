@@ -22,6 +22,25 @@ class ApplicationController < ActionController::Base
     page
   end
 
+  # Routing drops a trailing slash from the slug, and Bingbot requests
+  # links containing %2F as %252F, so the slug arrives still encoded.
+  def find_by_requested_slug(model)
+    slug = params[:id]
+    raise ActiveRecord::RecordNotFound if slug.include?("\0")
+
+    record = model.find_by_slug("#{slug}/") if request.original_fullpath.split('?').first.end_with?('/')
+    record ||= model.find_by_slug(slug)
+    return record if record
+    raise ActiveRecord::RecordNotFound unless slug.match?(/%2F/i)
+
+    @encoded_slug = true
+    model.find_by_slug!(slug.gsub(/%2F/i, '/'))
+  end
+
+  def redirect_to_slug(record)
+    redirect_to polymorphic_path(record, params: request.query_parameters), status: :moved_permanently
+  end
+
   def set_cache_headers
     return unless request.get? || request.head?
     expires_in 5.minutes, public: true, stale_while_revalidate: 1.hour
