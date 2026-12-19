@@ -45,8 +45,9 @@ class ListsController < ApplicationController
       @list = List.find(params[:id])
       redirect_to list_path(@list, params.permit(:page, :language, :topic, :category, :sub_category)), status: :moved_permanently and return
     else
-      @list = List.find_by_slug!(params[:id])
+      @list = find_by_requested_slug(List)
       raise ActiveRecord::RecordNotFound unless @list.displayable?
+      return redirect_to_slug(@list) if @encoded_slug
       @filters = params.permit(:language, :topic, :category, :sub_category).to_h.reject { |_, value| value.blank? }
       scope = @list.filtered_list_projects(@filters).order(:category, :sub_category, :id)
       @pagy, @list_projects = pagy_countless(scope, limit: 200)

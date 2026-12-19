@@ -5,9 +5,10 @@ class ProjectsController < ApplicationController
       raise ActiveRecord::RecordNotFound if @project.has_blocked_topic?
       redirect_to @project, status: :moved_permanently
     else
-      @project = Project.find_by_slug!(params[:id])
+      @project = find_by_requested_slug(Project)
       raise ActiveRecord::RecordNotFound if @project.has_blocked_topic?
       raise ActiveRecord::RecordNotFound if @project.owner_hidden?
+      return redirect_to_slug(@project) if @encoded_slug
       fresh_when(@project, public: true)
     end
   end

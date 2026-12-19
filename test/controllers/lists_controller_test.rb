@@ -207,4 +207,32 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     get '/', params: { language: "ruby\x00" }
     assert_response :success
   end
+
+  test 'list links leave slashes unencoded' do
+    assert_equal "/lists/#{@list.slug}", list_path(@list)
+    assert_includes list_path(@list), 'lists/lists/'
+  end
+
+  test 'redirects a double encoded slug to the list and keeps filters' do
+    get "/lists/#{@list.slug.gsub('/', '%252F')}?topic=test"
+    assert_response :moved_permanently
+    assert_redirected_to "/lists/#{@list.slug}?topic=test"
+  end
+
+  test 'returns 404 for a double encoded slug when the list is not displayable' do
+    @list.update_columns(displayable: false)
+
+    get "/lists/#{@list.slug.gsub('/', '%252F')}"
+    assert_response :not_found
+  end
+
+  test 'returns 404 for a null byte in the slug' do
+    get '/lists/nobody/missing%00'
+    assert_response :not_found
+  end
+
+  test 'returns 404 for an unknown list' do
+    get '/lists/nobody/missing'
+    assert_response :not_found
+  end
 end

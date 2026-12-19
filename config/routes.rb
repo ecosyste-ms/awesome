@@ -44,17 +44,22 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :projects, only: [:index, :show], constraints: { id: /.*/ }, defaults: {format: :html} do
+  resources :projects, only: [:index], defaults: {format: :html} do
     collection do
       post :lookup
     end
   end
 
-  resources :lists, only: [:index, :show], constraints: { id: /.*/ }, defaults: {format: :html}  do
+  # Globs so the path helpers leave the slashes in a slug unencoded.
+  get 'projects/*id', to: 'projects#show', as: :project, format: false, defaults: {format: :html}
+
+  resources :lists, only: [:index], defaults: {format: :html}  do
     collection do
       get :markdown, defaults: { format: :text }
     end
   end
+
+  get 'lists/*id', to: 'lists#show', as: :list, format: false, defaults: {format: :html}
 
   resources :topics, only: [:index, :show] do
     collection do
