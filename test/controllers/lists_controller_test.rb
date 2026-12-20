@@ -18,7 +18,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     get '/'
     assert_response :success
     assert_template 'lists/index'
-    assert_select 'h2', text: /\A\s*Awesome Lists\s*\z/
+    assert_select 'h1', text: /\A\s*Awesome Lists\s*\z/
   end
 
   test 'searches share keyword counts and refresh them after expiry' do
@@ -43,7 +43,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     get lists_path, params: { topic: 'test', language: 'Ruby', query: 'Test list' }
 
     assert_response :success
-    assert_select 'h2', text: /\A\s*"test"\s+"Ruby"\s+"Test list"\s+Awesome Lists\s*\z/
+    assert_select 'h1', text: /\A\s*"test"\s+"Ruby"\s+"Test list"\s+Awesome Lists\s*\z/
   end
 
   test 'renders show' do
@@ -80,12 +80,11 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'Testing'
   end
 
-  test 'renders show with page param' do
+  test 'rejects pages beyond the last list entry' do
     create_list(:list_project, 3, list: @list)
 
     get list_url(@list, page: 2)
-    assert_response :success
-    assert_template 'lists/show'
+    assert_response :not_found
   end
 
   test 'renders 404 for non-displayable list' do

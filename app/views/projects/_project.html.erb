@@ -21,7 +21,7 @@
       <%= render 'projects/metrics', project: project %>
       <% keywords = project.last_synced_at && project.repository.present? ? project.keywords.first(5) : project.keywords %>
       <% keywords.each do |keyword| %>
-        <%= link_to keyword, projects_path(keyword: keyword), class: 'badge rounded-pill bg-light link-dark text-decoration-none text-wrap' %>
+        <%= link_to keyword, keyword_path(keyword, projects_path(keyword: keyword)), class: 'badge rounded-pill bg-light link-dark text-decoration-none text-wrap' %>
       <% end %>
       <% if project.keywords.size > keywords.size %>
         <%= link_to "+#{project.keywords.size - keywords.size} more", project_path(project, anchor: 'keywords') %>

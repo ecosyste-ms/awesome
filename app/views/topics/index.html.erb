@@ -1,7 +1,10 @@
+<% page_metadata topics_path, title: 'Open Source Topics',
+     description: 'Explore open source topics and the projects and awesome lists tagged with each one.',
+     noindex: params[:query].present? || @topics.empty? %>
 <div class="container-md">
-  <h2>
+  <h1 class="h2">
     Featured Topics
-  </h2>
+  </h1>
   <div class="directory">
     <%= render 'shared/directory_search', path: topics_path, label: 'Search topics' %>
     <div class="directory-results">

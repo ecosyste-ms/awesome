@@ -30,6 +30,7 @@ class ListsController < ApplicationController
     respond_to do |format|
       format.html do
         @pagy, @lists = pagy_countless(scope)
+        raise ActiveRecord::RecordNotFound if @pagy.page > 1 && @lists.empty?
         fresh_when(@lists, public: true)
       end
       format.rss do
@@ -51,6 +52,7 @@ class ListsController < ApplicationController
       @filters = params.permit(:language, :topic, :category, :sub_category).to_h.reject { |_, value| value.blank? }
       scope = @list.filtered_list_projects(@filters).order(:category, :sub_category, :id)
       @pagy, @list_projects = pagy_countless(scope, limit: 200)
+      raise ActiveRecord::RecordNotFound if @pagy.page > 1 && @list_projects.empty?
       ListProject.preload_entry_projects(@list_projects)
       fresh_when(etag: [@list, @filters, @pagy.page, @list_projects, @list_projects.map(&:project)], public: true)
     end

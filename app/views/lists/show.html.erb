@@ -1,5 +1,6 @@
-<% @meta_title = "#{@list}" %>
-<% @meta_description = @list.description %>
+<% page_metadata list_path(@list), title: [@list.name, @list.primary_language.presence && "#{@list.primary_language} projects"].compact_blank.join(' · '),
+     description: @list.description, image: @list.repository&.dig('icon_url'), filters: @filters,
+     noindex: @filters.any? && @list_projects.empty? %>
 
 <div class="container-md">
   <header class="list-header grey-grad-bg rounded-top-3 px-3 px-lg-4 py-4 mb-4">
@@ -8,7 +9,7 @@
         <div class="d-flex align-items-center gap-3">
           <%= list_icon @list, size: 64, loading: 'eager' %>
           <div>
-            <%= link_to 'Awesome Lists', lists_path, class: 'spesh-link small' %>
+            <%= link_to 'Awesome Lists', root_path, class: 'spesh-link small' %>
             <h1 class="h2 mb-0"><%= @list %></h1>
           </div>
         </div>

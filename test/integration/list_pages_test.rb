@@ -75,6 +75,10 @@ class ListPagesTest < ActionDispatch::IntegrationTest
 
     get list_path(@list)
     assert_select '#list-entries', text: /Developer tool/, count: 0
+    get list_path(@list), params: { page: 2, per_page: 200 }
+    assert_response :success
+    assert_select '#list-entries', text: /Developer tool/
+    assert_select 'link[rel=canonical][href=?]', "https://awesome.ecosyste.ms#{list_path(@list)}?page=2"
     link = css_select('aside a').find { |element| element.text.include?('Development') }
     assert link
     get link['href'].split('#').first
@@ -104,7 +108,7 @@ class ListPagesTest < ActionDispatch::IntegrationTest
 
   test 'filter links preserve selections and reset page and subordinate categories' do
     entry('Tool', language: 'Go', topics: ['Tools'], category: 'Software', sub_category: 'Testing')
-    get list_path(@list), params: { language: 'Go', sub_category: 'Testing', page: 2 }
+    get list_path(@list), params: { language: 'Go', sub_category: 'Testing', page: 1 }
     category_link = css_select('aside a').find { |element| element.text.strip.start_with?('Software') }
     query = Rack::Utils.parse_query(URI.parse(category_link['href']).query)
     assert_equal({ 'language' => 'Go', 'category' => 'Software' }, query)
@@ -122,8 +126,7 @@ class ListPagesTest < ActionDispatch::IntegrationTest
     get list_path(@list), params: { language: 'Go' }, headers: { 'If-None-Match' => go_etag }
     assert_response :not_modified
     get list_path(@list), params: { page: 2 }, headers: { 'If-None-Match' => go_etag }
-    assert_response :success
-    assert_select '#list-entries', text: /No projects match/
+    assert_response :not_found
   end
 
   test 'numeric redirects preserve filters and pagination' do

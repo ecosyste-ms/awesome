@@ -14,20 +14,21 @@ class ProjectsController < ApplicationController
   end
 
   def index
+    @filters = params.permit(:owner, :language, :keyword).to_h.compact_blank
     @scope = Project.not_awesome_list.where.not(last_synced_at: nil).with_repository.visible_owners.without_blocked_topics
 
-    if params[:keyword].present?
-      @scope = @scope.keyword(params[:keyword])
+    if @filters[:keyword]
+      @scope = @scope.keyword(@filters[:keyword])
     end
 
-    if params[:owner].present?
-      owner_record = Owner.find_by(name: params[:owner].downcase)
+    if @filters[:owner]
+      owner_record = Owner.find_by(name: @filters[:owner].downcase)
       raise ActiveRecord::RecordNotFound if owner_record&.hidden?
-      @scope = @scope.owner(params[:owner])
+      @scope = @scope.owner(@filters[:owner])
     end
 
-    if params[:language].present?
-      @scope = @scope.language(params[:language])
+    if @filters[:language]
+      @scope = @scope.language(@filters[:language])
     end
 
     if params[:sort].present? || params[:order].present?
