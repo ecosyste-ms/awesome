@@ -1,4 +1,6 @@
-<% @meta_title = @topic.to_s %>
+<% page_metadata topic_path(@topic), title: "#{@topic} Projects and Awesome Lists",
+     description: @topic.short_description.presence || "Browse open source projects and awesome lists tagged with #{@topic}.",
+     image: @topic.fallback_logo_url %>
 
 <div class="container-md">
   <%= link_to 'Featured Topics', topics_path, class: 'spesh-link' %>
@@ -69,10 +71,10 @@
         </div>
         <div class="list-group list-group-flush">
           <% @topic.categories.first(20).each do |category, count| %>
-            <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href='#'>
+            <div class="list-group-item d-flex justify-content-between align-items-center">
               <%= category %>
               <span class="badge bg-primary rounded-pill"><%= number_with_delimiter count %></span>
-            </a>
+            </div>
           <% end %>
         </div>
       </div>

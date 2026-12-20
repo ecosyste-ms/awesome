@@ -16,7 +16,7 @@
   <% if list.topics.any? %>
     <div class="d-flex flex-wrap gap-2">
       <% list.topics.first(10).each do |topic| %>
-        <%= link_to topic, lists_path(topic: topic), class: 'badge rounded-pill bg-light link-dark text-decoration-none' %>
+        <%= link_to topic, keyword_path(topic, lists_path(topic: topic)), class: 'badge rounded-pill bg-light link-dark text-decoration-none' %>
       <% end %>
     </div>
   <% end %>

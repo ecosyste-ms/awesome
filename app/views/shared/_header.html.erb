@@ -3,9 +3,7 @@
     <div class="container">
       <div class="row mb-4">
         <div class="col-md-6 header__global__site-logo-wrapper mb-3 mb-lg-0">
-          <h1>
-            <a class="site-logo" href="/">ecosyste.ms</a>
-          </h1>
+          <a class="site-logo d-block" href="/">ecosyste.ms</a>
         </div>
         <div class="col-md-6 text-md-end">
 			<a class="header__global__menu-link" role="button" aria-expanded="false" aria-controls="header__global__menu" data-bs-toggle="collapse" href="#header__global__menu">All services <%= bootstrap_icon 'caret-down-fill', width: 12, height: 12 %></a>
@@ -20,16 +18,18 @@
     <div class="container">
       <div class="row">
         <div class="col-lg-3 col-md-4">
-          <h1 class="h3 header__local__sitename">
+          <div class="h3 header__local__sitename">
             <a class="header__local__homelink" href="/">
               <%= app_name %>
             </a>
-          </h1>
+          </div>
         </div>
         <div class="col-lg-5 col-md-8">
-          <p class="header__local__description">
-            <%= app_description %>
-          </p>
+          <nav aria-label="Browse Awesome" class="d-flex flex-wrap gap-3 py-2">
+            <%= link_to 'Lists', root_path, class: 'spesh-link' %>
+            <%= link_to 'Projects', projects_path, class: 'spesh-link' %>
+            <%= link_to 'Topics', topics_path, class: 'spesh-link' %>
+          </nav>
         </div>
         <div class="col-lg-4 col-md-12">
           <%= render 'shared/menu' %>

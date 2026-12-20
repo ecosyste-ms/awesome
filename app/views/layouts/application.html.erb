@@ -8,6 +8,19 @@
       <%= meta_title %>
     </title>
     <meta name="description" content="<%= meta_description %>">
+    <% if @canonical_url %>
+      <link rel="canonical" href="<%= @canonical_url %>">
+      <meta property="og:url" content="<%= @canonical_url %>">
+    <% else %>
+      <meta name="robots" content="noindex">
+    <% end %>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="<%= meta_title %>">
+    <meta property="og:description" content="<%= meta_description %>">
+    <meta name="twitter:card" content="summary">
+    <% if @meta_image %>
+      <meta property="og:image" content="<%= @meta_image %>">
+    <% end %>
     <%= stylesheet_link_tag "application", :media => "all" %>
     <%= javascript_include_tag "application" %>
     <link rel="preconnect" href="https://fonts.googleapis.com">

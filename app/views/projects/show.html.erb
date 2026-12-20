@@ -1,10 +1,11 @@
-<% @meta_title = project_title(@project) %>
-<% @meta_description = @project.description %>
+<% page_metadata project_path(@project), title: project_title(@project),
+     description: project_summary(@project), image: @project.avatar_url,
+     noindex: @project.last_synced_at.blank? || @project.repository.blank? %>
 
 <div class="container-md text-break">
   <%= link_to 'Projects', projects_path, class: 'spesh-link' %>
   <h1 class="h2 mt-3">
-    <%= @meta_title %>
+    <%= project_title(@project) %>
     <% if @project.archived? %><span class="badge bg-secondary fs-6">Archived</span><% end %>
   </h1>
   <% if @project.description.present? %>

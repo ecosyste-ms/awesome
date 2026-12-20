@@ -16,6 +16,7 @@ module ReadmesHelper
 
     fragment = Nokogiri::HTML5.fragment(README_MARKDOWN.to_html(text))
     fragment.css('script, style, a.anchor[data-heading-content]').remove
+    fragment.css('h1').each { |heading| heading.name = 'h2' }
     fragment.css('a[name]').each { |node| node['id'] ||= node['name'] }
     fragment.css('[id]').each { |node| node['id'] = "readme-#{node['id']}" }
     fragment.css('input').each do |input|

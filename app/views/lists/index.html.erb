@@ -1,12 +1,15 @@
-<% @meta_title = "Awesome #{params[:topic]} #{params[:language]} #{params[:query]} Lists" %>
-<% @meta_description = "A curated list of awesome lists for every topic, language and framework." %>
+<% filters = params.permit(:topic, :language).to_h.compact_blank %>
+<% page_metadata filters.any? ? lists_path : root_path,
+     title: 'Awesome Lists of Open Source Software', filters: filters,
+     description: "Browse curated lists of open source projects#{' for ' + filters.values.join(' and ') if filters.any?}. Explore each list by category, language and keyword.",
+     noindex: @lists.empty? || params[:query].present? || params[:sort].present? || params[:order].present? %>
 
 <% content_for :head do %>
   <%= tag(:link, rel: "alternate", type: "application/rss+xml", title: "Awesome Lists RSS Feed", href: lists_url(format: :rss)) %>
 <% end %>
 
 <div class="container-md">
-  <h2>
+  <h1 class="h2">
     <% if params[:topic] %>
       "<%= params[:topic] %>"
     <% end %>
@@ -17,7 +20,7 @@
       "<%= params[:query] %>"
     <% end %>
     Awesome Lists
-  </h2>
+  </h1>
   <div class="directory">
     <%= render 'shared/directory_search', path: lists_path, label: 'Search lists' %>
     <div class="directory-results">

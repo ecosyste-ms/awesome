@@ -1,6 +1,7 @@
 <% filters = params.permit(:owner, :language, :keyword).to_h.compact_blank %>
-<% @meta_title = ["Projects in Awesome Lists", *filters.values].join(" · ") %>
-<% @meta_description = "Browse open source projects featured in awesome lists." %>
+<% page_metadata projects_path, title: 'Projects in Awesome Lists', filters: filters,
+     description: "Browse open source projects featured in awesome lists#{' for ' + filters.values.join(' and ') if filters.any?}. Compare stars, licenses and programming languages.",
+     noindex: params[:sort].present? || params[:order].present? %>
 
 <div class="container-md">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 border-bottom pb-3">

@@ -1,12 +1,26 @@
 module ApplicationHelper
   include Pagy::Frontend
 
+  def page_metadata(path, title:, description:, filters: {}, image: nil, noindex: false)
+    page = @pagy&.page
+    @meta_title = [title, *filters.values, ("Page #{page}" if page && page > 1)].compact_blank.join(' · ')
+    @meta_description = description
+    @meta_image = image if image.to_s.start_with?('https://')
+
+    return if noindex || filters.size > 1
+    return if @pagy && @pagy.limit != (@list ? 200 : Pagy::DEFAULT[:limit])
+
+    query = filters.to_h.merge(page: page && page > 1 ? page : nil).compact.to_query
+    @canonical_url = Rails.configuration.x.public_url + path
+    @canonical_url += "?#{query}" if query.present?
+  end
+
   def meta_title
-    [@meta_title, 'Ecosyste.ms: Awesome'].compact.join(' | ')
+    [@meta_title, 'Ecosyste.ms: Awesome'].compact_blank.join(' | ')
   end
 
   def meta_description
-    @meta_description || app_description
+    (@meta_description.presence || app_description).squish.truncate(180, separator: ' ')
   end
 
   def app_name
