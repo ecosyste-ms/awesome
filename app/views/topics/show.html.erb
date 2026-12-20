@@ -1,73 +1,54 @@
-<% @meta_title = "#{@topic}" %>
+<% @meta_title = @topic.to_s %>
 
 <div class="container-md">
-  <h1>
-    <%= @topic.to_s %><br/>
-  </h1>
-
-  <div class="float-end ms-3 mb-3">
-    <img src="<%= @topic.logo_url %>" class="rounded" height='80' width='80' onerror="this.style.display='none'">
-  </div>  
-
-  <%= sanitize @topic.content %>
-
-  <ul>
-    <li>
-      GitHub: <%= http_link_to @topic.url %>
-    </li>
-    <% if @topic.wikipedia_url.present? %>
-      <li>
-        Wikipedia: <%= http_link_to @topic.wikipedia_url %>
-      </li>
+  <%= link_to 'Featured Topics', topics_path, class: 'spesh-link' %>
+  <div class="d-flex align-items-center gap-3 my-3">
+    <% if @topic.fallback_logo_url&.start_with?("https://", "http://") %>
+      <%= image_tag @topic.fallback_logo_url, size: '56x56', class: 'rounded', alt: '' %>
     <% end %>
-    <% if @topic.github_url.present? %>
-      <li>
-        Repo: <%= http_link_to @topic.github_url %>
-      </li>
-    <% end %>
-    <% if @topic.created_by.present? %>
-      <li>
-        Created by: <%= @topic.created_by %>
-      </li>
-    <% end %>
-    <% if @topic.released.present? %>
-      <li>
-        Released: <%= @topic.released %>
-      </li>
-    <% end %>
-    <% if @topic.related_topics.present? %>
-      <li>
-        Related Topics: <% @topic.related_topics.each do |topic| %>
-          <% if t = Topic.find_by_slug(topic) %>
-            <%= link_to topic, topic_path(topic) %>,
-          <% else %>
-            <%= link_to topic, "https://github.com/topics/#{topic}", target: :_blank %>,
-          <% end %>
+    <h1 class="h2 mb-0"><%= @topic %></h1>
+  </div>
+  <div class="row topic-layout">
+    <div class="col-md-8">
+      <div class="topic-intro mb-4">
+        <%= sanitize @topic.content.presence || @topic.short_description %>
+        <div class="d-flex flex-wrap gap-3 my-3">
+          <%= http_link_to @topic.url, 'GitHub topic' if @topic.url.present? %>
+          <%= http_link_to @topic.github_url, 'Repository' if @topic.github_url.present? %>
+          <%= http_link_to @topic.wikipedia_url, 'Wikipedia' if @topic.wikipedia_url.present? %>
+          <%= link_to 'JSON API', api_v1_topic_path(@topic) %>
+        </div>
+        <% if @topic.related_topics.present? %>
+          <div class="listing__details d-flex flex-wrap gap-2 align-items-center">
+            <strong>Related topics</strong>
+            <%= related_topic_links(@topic) %>
+          </div>
         <% end %>
-      </li>
-    <% end %>
-    <% if @topic.aliases.present? %>
-      <li>
-        Aliases: <% @topic.aliases.each do |topic| %>
-          <%= link_to topic, "https://github.com/topics/#{topic}", target: :_blank %>,
+        <% if @topic.aliases.present? %>
+          <p id="aliases" class="small mt-2 mb-0"><strong>Aliases</strong> <%= @topic.aliases.join(', ') %></p>
         <% end %>
-      </li>
-    <% end %>
-    <li>
-      Last updated: <%= @topic.updated_at %>
-    </li>
-    <li>
-      <%= link_to 'JSON Representation', api_v1_topic_path(@topic) %>
-    </li>
-  </ul>
-
-  <div class='row'>
-    <div class='col-md-8'>
+      </div>
+      <h2 class="h4">Projects</h2>
       <%= render @projects %>
-      <%== pagy_bootstrap_nav(@pagy) if @pagy.pages && @pagy.pages > 1 %>  
+      <%== pagy_bootstrap_nav(@pagy) if @pagy.pages && @pagy.pages > 1 %>
     </div>
-
-    <div class='col-md-4'>
+    <div class="col-md-4">
+      <dl class="sidebar rounded p-3 mb-4">
+        <% if @topic.github_count %>
+          <dt>GitHub repositories</dt>
+          <dd><%= number_with_delimiter @topic.github_count %></dd>
+        <% end %>
+        <% if @topic.created_by.present? %>
+          <dt>Created by</dt>
+          <dd><%= @topic.created_by %></dd>
+        <% end %>
+        <% if @topic.released.present? %>
+          <dt>Released</dt>
+          <dd><%= @topic.released %></dd>
+        <% end %>
+        <dt>Last updated</dt>
+        <dd class="mb-0"><%= @topic.updated_at.strftime('%-d %b %Y') %></dd>
+      </dl>
       <div class='card mb-3'>
         <div class="card-header">
           <%= @topic %> Awesome Lists

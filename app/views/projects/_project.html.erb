@@ -1,37 +1,31 @@
-<div class="card mb-3 project d-flex" id="project_<%= project.id %>">
-  <div class="card-body pb-1">
-    <div class="d-flex">
-      
-      <div class="flex-grow-1 ms-3 text-break">
-        <h5 class='card-title'>
-          <%= link_to project, project_path(project) %>
-        </h5>
-      
-        <p class="card-subtitle mb-2 text-muted">
-          <%= project.description %>
-        </p>
-
-        <% if project.keywords.any? %>
-          <p>
-            <% project.keywords.each do |keyword| %>
-              <span class="badge bg-light text-dark">
-                <%= link_to keyword, projects_path(keyword: keyword) %>
-              </span>
-            <% end %>
-          </p>
-        <% end %>
-
-        <% if project.last_synced_at %>
-        <p class="card-subtitle mb-2 text-muted"><i><small>
-          Last synced: <%= project.last_synced_at.strftime("%d %b %Y") %>
-        </small></i></p>
-        <% end %>
-      </div>
-      <div class="flex-shrink-0">
-        <a href='<%= projects_path(owner: project.owner_name) %>'>
-          <img src="<%= project.avatar_url %>" class="rounded" height='40' width='40' onerror="this.style.display='none'">
-        </a>
-      </div>  
+<article class="listing project d-flex gap-3 py-3" id="<%= dom_id(project) %>">
+  <% if project.avatar_url.present? && project.owner_name.present? %>
+    <%= link_to projects_path(owner: project.owner_name), class: 'flex-shrink-0' do %>
+      <%= image_tag project.avatar_url, size: '40x40', loading: 'lazy', class: 'rounded d-block', alt: "Projects by #{project.owner_name}" %>
+    <% end %>
+  <% end %>
+  <div class="flex-grow-1">
+    <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
+      <h2 class="listing__title mb-0">
+        <%= link_to project_title(project), project_path(project) %>
+        <% if project.archived? %><span class="badge bg-secondary">Archived</span><% end %>
+      </h2>
+      <% if project.last_synced_at %>
+        <small class="listing__time text-muted">Synced <%= project.last_synced_at.strftime('%-d %b %Y') %></small>
+      <% end %>
+    </div>
+    <% if project.description.present? %>
+      <p class="mb-2"><%= project.description %></p>
+    <% end %>
+    <div class="listing__details d-flex flex-wrap gap-2 column-gap-3 align-items-center">
+      <%= render 'projects/metrics', project: project %>
+      <% keywords = project.last_synced_at && project.repository.present? ? project.keywords.first(5) : project.keywords %>
+      <% keywords.each do |keyword| %>
+        <%= link_to keyword, projects_path(keyword: keyword), class: 'badge rounded-pill bg-light link-dark text-decoration-none text-wrap' %>
+      <% end %>
+      <% if project.keywords.size > keywords.size %>
+        <%= link_to "+#{project.keywords.size - keywords.size} more", project_path(project, anchor: 'keywords') %>
+      <% end %>
     </div>
   </div>
-</div>
+</article>

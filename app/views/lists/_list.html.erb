@@ -1,41 +1,23 @@
-<div class="card mb-3 list d-flex" id="list_<%= list.id %>">
-  <div class="card-body pb-1">
-    <div class="d-flex">
-      
-      <div class="flex-grow-1 ms-3 text-break">
-        <h5 class='card-title'>
-          <%= link_to list, list_path(list.slug) %>
-        </h5>
-      
-        <p class="card-subtitle mb-2 text-muted">
-          <%= list.description %>
-        </p>
-
-        <% if list.topics.any? %>
-          <p>
-            <% list.topics.first(10).each do |topic| %>
-              <span class="badge bg-light text-dark">
-                <%= link_to topic, lists_path(topic: topic), class: 'text-decoration-none link-dark' %>
-              </span>
-            <% end %>
-          </p>
-        <% end %>
-
-        <p class="card-subtitle mb-2 text-muted">
-          <i><small>
-            <%= number_with_delimiter list.stars %> stars <br/>
-            <%= number_with_delimiter list.forks %> forks <br/>
-            <%= number_with_delimiter list.projects_count %> projects
-          </small></i>
-        </p>
-        <p class="card-subtitle mb-2 text-muted"><i><small>
-          Last updated: <%= list.last_updated_at.strftime("%d %b %Y") %>
-        </small></i></p>
-      </div>
-      <div class="flex-shrink-0">
-        <%# todo avatar url %>
-        <img src="" class="rounded" height='40' width='40' onerror="this.style.display='none'">
-      </div>  
-    </div>
+<article class="listing list list-summary py-3" id="<%= dom_id(list) %>">
+  <%= list_icon list, size: 48 %>
+  <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-1 column-gap-2">
+    <h3 class="listing__title mb-0"><%= link_to list, list_path(list) %></h3>
+    <small class="listing__time text-muted">Updated <%= list.last_updated_at.strftime('%-d %b %Y') %></small>
   </div>
-</div>
+  <p class="mb-0"><%= list.description %></p>
+  <div class="listing__details d-flex flex-wrap gap-1 column-gap-3 align-items-center">
+    <% [['star', 'star', list.stars], ['diagram-2', 'fork', list.forks], ['collection', 'project', list.projects_count]].each do |icon, label, count| %>
+      <% next if count.nil? %>
+      <span class="text-nowrap">
+        <%= bootstrap_icon icon %> <%= number_with_delimiter count %> <%= label.pluralize(count) %>
+      </span>
+    <% end %>
+  </div>
+  <% if list.topics.any? %>
+    <div class="d-flex flex-wrap gap-2">
+      <% list.topics.first(10).each do |topic| %>
+        <%= link_to topic, lists_path(topic: topic), class: 'badge rounded-pill bg-light link-dark text-decoration-none' %>
+      <% end %>
+    </div>
+  <% end %>
+</article>

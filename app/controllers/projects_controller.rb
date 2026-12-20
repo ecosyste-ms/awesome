@@ -31,13 +31,15 @@ class ProjectsController < ApplicationController
     end
 
     if params[:sort].present? || params[:order].present?
-      sort = sanitize_sort(Project.sortable_columns)
+      sort = sanitize_sort(Project.sortable_columns.merge('last_synced_at' => 'last_synced_at'))
       if params[:order] == 'asc'
         @scope = @scope.order(sort.asc.nulls_last)
       else
+        @active_sort = sort.to_s
         @scope = @scope.order(sort.desc.nulls_last)
       end
     else
+      @active_sort = 'stars'
       @scope = @scope.order_by_stars
     end
 

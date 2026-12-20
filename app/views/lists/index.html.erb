@@ -18,26 +18,13 @@
     <% end %>
     Awesome Lists
   </h2>
-  <div class="row">
-    <div class="col-md-8">
+  <div class="directory">
+    <%= render 'shared/directory_search', path: lists_path, label: 'Search lists' %>
+    <div class="directory-results">
       <%= render @lists %>
       <%== pagy_bootstrap_nav(@pagy) if @pagy.pages && @pagy.pages > 1 %>  
     </div>
-    <div class="col-md-4">
-
-      <div class="card mb-3">
-        <div class="card-header">
-          Search
-        </div>
-        <div class="card-body">
-          <%= form_with(url: lists_path, method: :get, local: true) do |form| %>
-            <div class="input-group">
-              <%= form.text_field :query, class: "form-control", placeholder: "Search..." %>
-              <button type="submit" class="btn btn-primary">Search</button>
-            </div>
-          <% end %>
-        </div>
-      </div>
+    <div>
 
       <div class='card mb-3'>
         <div class="card-header">

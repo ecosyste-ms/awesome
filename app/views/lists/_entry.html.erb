@@ -4,4 +4,10 @@
   <% if entry.description.present? %>
     - <%= list_description(entry.description) %>
   <% end %>
+  <% if entry.project&.repository.present? %>
+    <div class="small text-muted d-flex flex-wrap gap-3">
+      <%= render "projects/metrics", project: entry.project %>
+      <% if entry.project.archived? %><span>Archived</span><% end %>
+    </div>
+  <% end %>
 </li>
