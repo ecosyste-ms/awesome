@@ -10,6 +10,7 @@ module ApplicationHelper
     return if noindex || filters.size > 1
     return if @pagy && @pagy.limit != (@list ? 200 : Pagy::DEFAULT[:limit])
 
+    filters = filters.transform_values(&:downcase) if @list
     query = filters.to_h.merge(page: page && page > 1 ? page : nil).compact.to_query
     @canonical_url = Rails.configuration.x.public_url + path
     @canonical_url += "?#{query}" if query.present?

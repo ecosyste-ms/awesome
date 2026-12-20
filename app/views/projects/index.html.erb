@@ -1,6 +1,5 @@
-<% filters = params.permit(:owner, :language, :keyword).to_h.compact_blank %>
-<% page_metadata projects_path, title: 'Projects in Awesome Lists', filters: filters,
-     description: "Browse open source projects featured in awesome lists#{' for ' + filters.values.join(' and ') if filters.any?}. Compare stars, licenses and programming languages.",
+<% page_metadata projects_path, title: 'Projects in Awesome Lists', filters: @filters,
+     description: "Browse open source projects featured in awesome lists#{' for ' + @filters.values.join(' and ') if @filters.any?}. Compare stars, licenses and programming languages.",
      noindex: params[:sort].present? || params[:order].present? %>
 
 <div class="container-md">
@@ -9,14 +8,14 @@
     <nav class="nav nav-pills" aria-label="Sort projects">
       <% { 'stars' => 'Most stars', 'last_synced_at' => 'Recently synced' }.each do |sort, label| %>
         <% active = @active_sort == sort %>
-        <%= link_to label, projects_path(filters.merge(sort: sort, order: 'desc')),
+        <%= link_to label, projects_path(@filters.merge(sort: sort, order: 'desc')),
               class: class_names('nav-link rounded-pill', active: active), aria: { current: active } %>
       <% end %>
     </nav>
   </div>
-  <% if filters.any? %>
+  <% if @filters.any? %>
     <div class="d-flex flex-wrap gap-3 mt-3 text-break">
-      <% filters.each do |key, value| %>
+      <% @filters.each do |key, value| %>
         <span><strong><%= key.humanize %></strong> <%= value %></span>
       <% end %>
       <%= link_to 'Clear filters', projects_path(params.permit(:sort, :order)) %>

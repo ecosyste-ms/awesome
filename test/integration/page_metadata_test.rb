@@ -27,6 +27,30 @@ class PageMetadataTest < ActionDispatch::IntegrationTest
     assert_canonical '/projects?language=Ruby'
   end
 
+  test 'case-insensitive list filters share a canonical URL' do
+    %w[Ruby RUBY ruby].each do |language|
+      get list_path(@list, language: language)
+      assert_canonical list_path(@list, language: 'ruby')
+    end
+  end
+
+  test 'array filters are ignored by both the project results and metadata' do
+    get projects_path(keyword: ['unrelated'], language: ['Go'], owner: ['unknown'])
+    assert_canonical projects_path
+    assert_select 'article a[href=?]', project_path(@project)
+  end
+
+  test 'project summaries feature the three most starred lists with stable ties' do
+    @list.update!(stars: 1)
+    { 'first' => 20, 'second' => 20, 'popular' => 50 }.each do |name, stars|
+      list = create(:list, url: "https://github.com/example/#{name}", projects_count: 50,
+        repository: { 'description' => 'Ruby tools', 'stargazers_count' => stars })
+      create(:list_project, project: @project, list: list)
+    end
+    get project_path(@project)
+    assert_select 'meta[name=description][content=?]', 'Useful Ruby code. Featured in popular, first, and second.'
+  end
+
   test 'detail pages use stored slugs, descriptions and public list names' do
     get '/projects/github.com/example/tool?source=other'
     assert_canonical project_path(@project)
@@ -45,6 +69,7 @@ class PageMetadataTest < ActionDispatch::IntegrationTest
 
   test 'exclude searches, sort variants, combined filters, empty results and unsynced projects' do
     [lists_path(query: 'Ruby'), topics_path(query: 'Ruby'), projects_path(sort: 'stars'),
+     projects_path(per_page: 10), suggestions_topics_path,
      projects_path(language: 'Ruby', keyword: 'ruby'), list_path(@list, language: 'Ruby', topic: 'ruby'),
      list_path(@list, category: 'Missing'), project_path(create(:project))].each do |path|
       get path

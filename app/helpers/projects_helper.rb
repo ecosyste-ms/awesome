@@ -2,7 +2,7 @@ module ProjectsHelper
   def project_summary(project)
     return project.description unless project.last_synced_at && project.repository.present?
 
-    names = project.lists.displayable.select(:url).limit(3).map(&:name)
+    names = project.lists.displayable.order_by_stars.order(:id).select(:url).limit(3).map(&:name)
     return project.description if names.empty?
 
     description = project.description.to_s.strip
