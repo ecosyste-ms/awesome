@@ -73,5 +73,6 @@ Rails.application.routes.draw do
   get '/422', to: 'errors#unprocessable'
   get '/500', to: 'errors#internal'
 
+  get "sitemap.xml", to: "sitemaps#show", as: :sitemap, format: false
   root "lists#index"
 end
