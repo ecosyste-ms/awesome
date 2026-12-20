@@ -7,7 +7,7 @@
     <h1 class="h2 mb-0">Projects in Awesome Lists</h1>
     <nav class="nav nav-pills" aria-label="Sort projects">
       <% { 'stars' => 'Most stars', 'last_synced_at' => 'Recently synced' }.each do |sort, label| %>
-        <% active = (params[:sort].presence || 'stars') == sort && params[:order] != 'asc' %>
+        <% active = @active_sort == sort %>
         <%= link_to label, projects_path(filters.merge(sort: sort, order: 'desc')),
               class: class_names('nav-link rounded-pill', active: active), aria: { current: active } %>
       <% end %>

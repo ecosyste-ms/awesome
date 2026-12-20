@@ -15,15 +15,20 @@ module ReadmesHelper
     return tag.pre(text) unless extension.empty? || %w[.md .markdown .mdown .mkd .mkdn .mdn .mdtext].include?(extension)
 
     fragment = Nokogiri::HTML5.fragment(README_MARKDOWN.to_html(text))
-    fragment.css('script, style, a.anchor').remove
+    fragment.css('script, style, a.anchor[data-heading-content]').remove
+    fragment.css('a[name]').each { |node| node['id'] ||= node['name'] }
     fragment.css('[id]').each { |node| node['id'] = "readme-#{node['id']}" }
     fragment.css('input').each do |input|
       input['type'] = 'checkbox'
       input['disabled'] = 'disabled'
     end
-    fragment.css('a[href]').each { |link| resolve_readme_url(link, 'href', project.readme_url) }
+    readme_url = project.readme_url
+    blob_root = project.blob_url('')
+    fragment.css('a[href]').each { |link| resolve_readme_url(link, 'href', readme_url, blob_root) }
+    raw_url = project.raw_url(filename)
+    raw_root = project.raw_url('')
     fragment.css('img[src]').each do |image|
-      resolve_readme_url(image, 'src', project.raw_url(filename))
+      resolve_readme_url(image, 'src', raw_url, raw_root)
       image['loading'] = 'lazy'
       image['referrerpolicy'] = 'no-referrer'
     end
@@ -35,7 +40,7 @@ module ReadmesHelper
     tag.pre(text)
   end
 
-  def resolve_readme_url(node, attribute, base)
+  def resolve_readme_url(node, attribute, base, root)
     value = node.remove_attribute(attribute).value
     return if value.blank?
     if attribute == 'href' && value.start_with?('#')
@@ -43,6 +48,10 @@ module ReadmesHelper
       return
     end
 
+    if value.start_with?('/') && !value.start_with?('//')
+      base = root
+      value = ".#{value}"
+    end
     url = URI.parse(value)
     url = URI.join(base, value) if url.relative?
     node[attribute] = url.to_s if url.is_a?(URI::HTTP) || (attribute == 'href' && url.is_a?(URI::MailTo))

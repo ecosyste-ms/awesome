@@ -1,12 +1,23 @@
 require 'test_helper'
 
 class ProjectReadmeTest < ActionDispatch::IntegrationTest
+  test 'named anchors work alongside heading IDs' do
+    project = create(:project, last_synced_at: 1.hour.ago, repository: { 'name' => 'tool' },
+      readme: "[Install](#install)\n\n<a name=\"install\"></a>\n\n## Setup")
+
+    get project_path(project)
+    assert_select '.project-readme a[href="#readme-install"]'
+    assert_select '.project-readme a#readme-install'
+    assert_select '.project-readme h2#readme-setup'
+  end
+
   test 'renders Markdown with repository links, images and local heading links' do
     project = create(:project, last_synced_at: 1.hour.ago, repository: {
       'html_url' => 'https://github.com/example/tool', 'default_branch' => 'main',
       'metadata' => { 'files' => { 'readme' => 'docs/README.md' } }
     }, readme: <<~MARKDOWN)
       [Install](#getting-started) · [Guide](guide.md) · ![Logo](../logo.png)
+      [License](/LICENSE) ![Icon](/images/icon.png) ![Badge](//example.org/badge.png)
 
       ## Getting started
 
@@ -28,6 +39,9 @@ class ProjectReadmeTest < ActionDispatch::IntegrationTest
       assert_select 'a[href="#readme-getting-started"]', text: 'Install'
       assert_select 'a[href="https://github.com/example/tool/blob/main/docs/guide.md"]', text: 'Guide'
       assert_select 'img[src="https://github.com/example/tool/raw/main/logo.png"][alt="Logo"]'
+      assert_select 'a[href="https://github.com/example/tool/blob/main/LICENSE"]', text: 'License'
+      assert_select 'img[src="https://github.com/example/tool/raw/main/images/icon.png"]'
+      assert_select 'img[src="https://example.org/badge.png"]'
       assert_select 'table td strong', text: 'Ruby'
       assert_select 'pre code', text: 'puts "Hello"'
       assert_select 'input[type=checkbox][disabled][checked]'

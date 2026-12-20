@@ -44,8 +44,9 @@
     </p>
   <% end %>
 
-  <% counts = @list.sidebar_counts %>
-  <% if counts.except(:generation).values.any?(&:present?) %>
+  <% sidebar = @list.sidebar_counts %>
+  <% counts = sidebar.except(:generation).transform_values { |pairs| pairs.reject { |label, _| label.blank? } } %>
+  <% if counts.values.any?(&:present?) %>
     <a class="d-md-none btn btn-outline-primary rounded-pill mb-3" href="#project-filters">Filter projects</a>
   <% end %>
   <div class="row">
@@ -72,7 +73,7 @@
       <%== pagy_bootstrap_nav(@pagy) if @pagy.pages && @pagy.pages > 1 %>
     </div>
     <aside class="col-md-4" id="project-filters" aria-label="Filter projects">
-      <% cache [@list, @filters, 'sidebar', counts[:generation]] do %>
+      <% cache [@list, @filters, 'sidebar', sidebar[:generation]] do %>
         <%= render 'filters', title: 'Programming Languages', field: 'language', counts: counts[:language] %>
         <%= render 'filters', title: 'Categories', field: 'category', counts: counts[:category] %>
         <%= render 'filters', title: 'Subcategories', field: 'sub_category', counts: counts[:sub_category] %>

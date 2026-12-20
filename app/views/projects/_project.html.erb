@@ -19,11 +19,12 @@
     <% end %>
     <div class="listing__details d-flex flex-wrap gap-2 column-gap-3 align-items-center">
       <%= render 'projects/metrics', project: project %>
-      <% project.keywords.first(5).each do |keyword| %>
+      <% keywords = project.last_synced_at && project.repository.present? ? project.keywords.first(5) : project.keywords %>
+      <% keywords.each do |keyword| %>
         <%= link_to keyword, projects_path(keyword: keyword), class: 'badge rounded-pill bg-light link-dark text-decoration-none text-wrap' %>
       <% end %>
-      <% if project.keywords.size > 5 %>
-        <%= link_to "+#{project.keywords.size - 5} more", project_path(project, anchor: 'keywords') %>
+      <% if project.keywords.size > keywords.size %>
+        <%= link_to "+#{project.keywords.size - keywords.size} more", project_path(project, anchor: 'keywords') %>
       <% end %>
     </div>
   </div>

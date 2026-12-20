@@ -1,7 +1,7 @@
 module TopicsHelper
   def related_topic_links(topic)
     @local_topics ||= begin
-      slugs = (@topics || [topic]).flat_map(&:related_topics).map(&:downcase).uniq
+      slugs = (@topics || [topic]).flat_map(&:related_topics).compact.map(&:downcase).uniq
       Topic.where(slug: slugs).pluck(:slug).to_set
     end
     safe_join(topic.related_topics.map do |name|

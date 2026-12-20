@@ -18,13 +18,13 @@
           <%= http_link_to @topic.wikipedia_url, 'Wikipedia' if @topic.wikipedia_url.present? %>
           <%= link_to 'JSON API', api_v1_topic_path(@topic) %>
         </div>
-        <% if @topic.related_topics.any? %>
+        <% if @topic.related_topics.present? %>
           <div class="listing__details d-flex flex-wrap gap-2 align-items-center">
             <strong>Related topics</strong>
             <%= related_topic_links(@topic) %>
           </div>
         <% end %>
-        <% if @topic.aliases.any? %>
+        <% if @topic.aliases.present? %>
           <p id="aliases" class="small mt-2 mb-0"><strong>Aliases</strong> <%= @topic.aliases.join(', ') %></p>
         <% end %>
       </div>

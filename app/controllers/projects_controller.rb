@@ -35,9 +35,11 @@ class ProjectsController < ApplicationController
       if params[:order] == 'asc'
         @scope = @scope.order(sort.asc.nulls_last)
       else
+        @active_sort = sort.to_s
         @scope = @scope.order(sort.desc.nulls_last)
       end
     else
+      @active_sort = 'stars'
       @scope = @scope.order_by_stars
     end
 

@@ -6,6 +6,18 @@ class ListPagesTest < ActionDispatch::IntegrationTest
       repository: { 'description' => 'Useful software', 'fork' => false, 'archived' => false })
   end
 
+  test 'the mobile shortcut only appears for filters with visible labels' do
+    entry('Tool', category: ' ', sub_category: nil)
+    get list_path(@list)
+    assert_select 'a[href="#project-filters"]', count: 0
+    assert_select '#project-filters a', count: 0
+
+    entry('Library', category: 'Libraries')
+    get list_path(@list)
+    assert_select 'a[href="#project-filters"]'
+    assert_select '#project-filters a', text: /Libraries/
+  end
+
   test 'list pages use a fallback icon and distinguish missing counts from zero' do
     @list.update!(repository: @list.repository.merge('forks_count' => 0))
 

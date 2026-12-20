@@ -1,6 +1,16 @@
 require 'test_helper'
 
 class ProjectsControllerTest < ActionDispatch::IntegrationTest
+  test "only highlight a sort matching the effective project order" do
+    create(:project, last_synced_at: 1.hour.ago, repository: { 'name' => 'tool' })
+    get projects_path
+    assert_select 'nav[aria-label="Sort projects"] a.active', text: 'Most stars'
+    get projects_path(order: 'desc')
+    assert_select 'nav[aria-label="Sort projects"] a.active', count: 0
+    get projects_path(sort: 'last_synced_at', order: 'desc')
+    assert_select 'nav[aria-label="Sort projects"] a.active', text: 'Recently synced'
+  end
+
   test "sorting keeps project filters and uses sync time instead of edit time" do
     repository = { 'owner' => 'rails', 'language' => 'Ruby', 'stargazers_count' => 1234 }
     recent = create(:project, repository: repository, keywords: %w[web], last_synced_at: 1.hour.ago)
