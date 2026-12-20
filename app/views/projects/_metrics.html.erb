@@ -1,0 +1,9 @@
+<% if (stars = project.repository&.dig('stargazers_count')) %>
+  <span><%= bootstrap_icon 'star' %> <%= number_with_delimiter(stars) %> <%= 'star'.pluralize(stars) %></span>
+<% end %>
+<% if project.language.present? %>
+  <%= link_to project.language, projects_path(language: project.language) %>
+<% end %>
+<% if project.repository&.dig('license').present? %>
+  <span><%= project.repository['license'] %></span>
+<% end %>

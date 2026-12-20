@@ -1,50 +1,28 @@
-<div class="card mb-3 topic d-flex" id="topic_<%= topic.id %>">
-  <div class="card-body pb-1">
-    <div class="d-flex">
-      
-      <div class="flex-grow-1 ms-3 text-break">
-        <h5 class='card-title'>
-          <%= link_to topic, topic_path(topic) %>
-        </h5>
-      
-        <p class="card-subtitle mb-2 text-muted">
-          <%= topic.short_description %>
-        </p>
-
-        <% if topic.related_topics.any? %>
-          <p>
-            <% topic.aliases.first(20).each do |topic| %>
-              <span class="badge bg-light text-dark">
-                <%= link_to topic, topics_path(topic: topic), class: 'text-decoration-none link-dark' %>
-              </span>
-            <% end %>
-            <% topic.related_topics.first(20).each do |topic| %>
-              <span class="badge bg-light text-dark">
-                <%= link_to topic, topics_path(topic: topic), class: 'text-decoration-none link-dark' %>
-              </span>
-            <% end %>
-          </p>
-        <% end %>
-
-        <p class="card-subtitle mb-2 text-muted">
-          <i><small>
-            <%= number_with_delimiter topic.github_count %> repositories
-            <% if topic.wikipedia_url.present? %>
-            - <a href="<%= topic.wikipedia_url %>" target="_blank" class="card-link">
-              <%= topic.wikipedia_url.gsub('https://', '') %>
-            </a>
-          <% end %>
-          <% if topic.github_url.present? %>
-            - <a href="<%= topic.github_url %>" target="_blank" >
-              <%= topic.github_url.gsub('https://', '') %>
-            </a>
-          <% end %>
-          </small></i>
-        </p>
-      </div>
-      <div class="flex-shrink-0">
-        <img src="<%= topic.fallback_logo_url %>" class="rounded" height='40' width='40' onerror="this.style.display='none'">
-      </div>  
+<article class="listing topic d-flex gap-3 py-3" id="<%= dom_id(topic) %>">
+  <% if topic.fallback_logo_url&.start_with?("https://", "http://") %>
+    <%= image_tag topic.fallback_logo_url, size: '40x40', loading: 'lazy', alt: '', class: 'rounded flex-shrink-0' %>
+  <% end %>
+  <div class="flex-grow-1">
+    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-1">
+      <h3 class="listing__title mb-0"><%= link_to topic, topic_path(topic) %></h3>
+      <span class="listing__meta"><%= number_with_delimiter topic.github_count %> repositories</span>
+    </div>
+    <% if topic.short_description.present? %>
+      <p class="mb-2"><%= topic.short_description %></p>
+    <% end %>
+    <div class="listing__details d-flex flex-wrap align-items-center gap-2">
+      <% if topic.related_topics.any? %>
+        <%= related_topic_links(topic) %>
+      <% end %>
+      <% if topic.aliases.any? %>
+        <%= link_to pluralize(topic.aliases.size, 'alias'), topic_path(topic, anchor: 'aliases') %>
+      <% end %>
+      <% if topic.github_url.present? %>
+        <%= http_link_to topic.github_url, 'GitHub' %>
+      <% end %>
+      <% if topic.wikipedia_url.present? %>
+        <%= http_link_to topic.wikipedia_url, 'Wikipedia' %>
+      <% end %>
     </div>
   </div>
-</div>
+</article>

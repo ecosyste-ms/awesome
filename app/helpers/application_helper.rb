@@ -41,11 +41,11 @@ module ApplicationHelper
     content_tag(:svg, icon.path.html_safe, icon.options)
   end
 
-  def http_link_to(url)
+  def http_link_to(url, label = url)
     uri = URI.parse(url.to_s)
     return h(url) unless uri.is_a?(URI::HTTP) && uri.hostname.present? && uri.userinfo.nil?
 
-    link_to url, url
+    link_to label, url
   rescue URI::InvalidURIError
     h(url)
   end

@@ -1,45 +1,32 @@
-<% @meta_title = "#{@project}" %>
+<% @meta_title = project_title(@project) %>
 <% @meta_description = @project.description %>
 
-<div class="container-md">
-  <h1>
-    <%= @project.to_s %><br/>
+<div class="container-md text-break">
+  <%= link_to 'Projects', projects_path, class: 'spesh-link' %>
+  <h1 class="h2 mt-3">
+    <%= @meta_title %>
+    <% if @project.archived? %><span class="badge bg-secondary fs-6">Archived</span><% end %>
   </h1>
-
+  <% if @project.description.present? %>
+    <p class="lead"><%= @project.description %></p>
+  <% end %>
   <p>
-    <%= @project.description %> <br/>
-    <%= link_to @project.url, @project.url %>
+    <%= http_link_to @project.url %>
+    <% if @project.matching_list&.readme.present? %>
+      <%= link_to 'View as an awesome list', list_path(@project.matching_list), class: 'ms-2' %>
+    <% end %>
   </p>
 
-  <% if @project.matching_list && @project.matching_list.readme.present? %>
-    <p>
-      List: <%= link_to @project.matching_list, list_path(@project.matching_list) %>
-    </p>
-  <% end %>
-
   <% if @project.last_synced_at %>
-  
-    <% if @project.keywords.any? %>
-      <p>
-        <% @project.keywords.each do |keyword| %>
-          <span class="badge bg-light text-dark">
-            <%= keyword %>
-          </span>
-        <% end %>
-      </p>
-    <% end %>
-
-    <p class="card-subtitle mb-2 text-muted"><i><small>
-        Last synced: <%= distance_of_time_in_words_to_now @project.last_synced_at %> ago <br>
-        <%= link_to 'JSON representation', api_v1_project_path(@project) %>
-    </small></i></p>
-
-    <%= render 'repository' %>
-
-  <% else %>
-    <p>
-      This project has not been synced yet. Check back in a few minutes.
-      <meta http-equiv="refresh" content="10">
+    <p class="small text-muted">
+      Synced <%= time_ago_in_words @project.last_synced_at %> ago ·
+      <%= link_to 'JSON API', api_v1_project_path(@project) %>
     </p>
+    <% if @project.repository.present? %>
+      <%= render 'repository', repository: @project.repository %>
+    <% end %>
+  <% else %>
+    <p>This project has not been synced yet. Check back in a few minutes.</p>
+    <meta http-equiv="refresh" content="10">
   <% end %>
 </div>

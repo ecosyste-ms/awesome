@@ -1,0 +1,4 @@
+<%= form_with(url: path, method: :get, local: true, class: 'input-group align-self-start', role: 'search') do |form| %>
+  <%= form.search_field :query, value: params[:query], class: 'form-control', placeholder: label, aria: { label: label } %>
+  <button type="submit" class="btn btn-primary">Search</button>
+<% end %>

@@ -6,6 +6,30 @@ class ListPagesTest < ActionDispatch::IntegrationTest
       repository: { 'description' => 'Useful software', 'fork' => false, 'archived' => false })
   end
 
+  test 'list pages use a fallback icon and distinguish missing counts from zero' do
+    @list.update!(repository: @list.repository.merge('forks_count' => 0))
+
+    get root_path
+    assert_select "#list_#{@list.id}" do
+      assert_select 'img', count: 0
+      assert_select '.listing__details', text: /0 forks/
+      assert_select '.listing__details', text: /stars/, count: 0
+    end
+
+    get list_path(@list)
+    assert_select '.list-header' do
+      assert_select 'svg'
+      assert_select 'dt', text: 'Stars', count: 0
+      assert_select 'dd', text: '0'
+    end
+
+    @list.update!(repository: @list.repository.merge('icon_url' => 'https://github.com/markets.png'))
+    get root_path
+    assert_select "#list_#{@list.id} img[src=?]", @list.repository['icon_url']
+    get list_path(@list)
+    assert_select '.list-header img[src=?]', @list.repository['icon_url']
+  end
+
   test 'renders inline Markdown and safe links without bullets on headings or empty sidebar cards' do
     entry('Tool', description: 'See the [source](https://example.com/source), **details** and `MIT`. <script>alert(1)</script> [unsafe](javascript:alert(1))')
 

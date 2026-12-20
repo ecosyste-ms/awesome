@@ -1,6 +1,40 @@
 require 'test_helper'
 
 class ProjectsControllerTest < ActionDispatch::IntegrationTest
+  test "sorting keeps project filters and uses sync time instead of edit time" do
+    repository = { 'owner' => 'rails', 'language' => 'Ruby', 'stargazers_count' => 1234 }
+    recent = create(:project, repository: repository, keywords: %w[web], last_synced_at: 1.hour.ago)
+    popular = create(:project, repository: repository.merge('stargazers_count' => 5000),
+      keywords: %w[web], last_synced_at: 2.days.ago)
+    filters = { owner: 'rails', language: 'Ruby', keyword: 'web' }
+
+    get projects_path(filters)
+    assert_equal [popular, recent], assigns(:projects)
+    assert_select "#project_#{recent.id}", text: /1,234 stars/
+    sort = css_select('nav a').find { |a| a.text == 'Recently synced' }
+    assert_equal projects_path(**filters, sort: 'last_synced_at', order: 'desc'), sort['href']
+    get sort['href']
+    assert_equal [recent, popular], assigns(:projects)
+  end
+
+  test "project shows public list context and linked keywords with sparse repository data" do
+    project = create(:project, last_synced_at: 1.hour.ago, keywords: %w[testing],
+      repository: { 'full_name' => 'ruby/tool', 'language' => 'Ruby' })
+    list = create(:list, projects_count: 40)
+    create(:list_project, list: list, project: project, category: 'Tools', sub_category: 'Testing',
+      description: 'Run **tests**')
+    create(:list_project, list: create(:list, projects_count: 2), project: project, name: 'Hidden entry')
+
+    get project_path(project)
+    assert_response :success
+    assert_select 'article a[href=?]', list_path(list)
+    assert_select 'article', text: %r{Tools / Testing}
+    assert_select 'article strong', text: 'tests'
+    assert_not_includes response.body, 'Hidden entry'
+    assert_select 'aside a[href=?]', projects_path(keyword: 'testing')
+    assert_select 'aside a[href=?]', projects_path(language: 'Ruby')
+  end
+
   test "should return 404 when project owner is hidden" do
     hidden_owner = create(:owner, :hidden)
     project = create(:project, owner_record: hidden_owner)
@@ -45,7 +79,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, 'Test repository description'
     assert_includes response.body, 'GitHub'
-    assert_includes response.body, 'Stars:'
+    assert_select '.stat-card', text: /100\s+Stars/
   end
 
   test "index should exclude projects with hidden owners" do
