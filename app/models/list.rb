@@ -292,7 +292,7 @@ class List < ApplicationRecord
   end
 
   def check_url
-    response = PublicHttp.get(url)
+    response = PublicHttp.get(url, read_body: false)
     return unless response.success?
     update!(url: response.url)
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e

@@ -29,6 +29,27 @@ class PublicHttpTest < ActiveSupport::TestCase
     end
   end
 
+  test 'raises when the body is larger than the limit' do
+    Resolv.stubs(:getaddresses).with('public.example').returns(['93.184.216.34'])
+    stub_request(:get, 'https://public.example/big').to_return(status: 200, body: 'a' * (PublicHttp::MAX_BODY_BYTES + 1))
+    stub_request(:get, 'https://public.example/ok').to_return(status: 200, body: 'a' * PublicHttp::MAX_BODY_BYTES)
+
+    assert_raises(PublicHttp::ResponseTooLarge) { PublicHttp.get('https://public.example/big') }
+    assert_equal PublicHttp::MAX_BODY_BYTES, PublicHttp.get('https://public.example/ok').body.bytesize
+  end
+
+  test 'follows redirects and returns the final url without a body when read_body is false' do
+    Resolv.stubs(:getaddresses).with('public.example').returns(['93.184.216.34'])
+    stub_request(:get, 'https://public.example/old').to_return(status: 301, headers: { 'Location' => '/new' })
+    stub_request(:get, 'https://public.example/new').to_return(status: 200, body: 'a' * (PublicHttp::MAX_BODY_BYTES + 1))
+
+    response = PublicHttp.get('https://public.example/old', read_body: false)
+
+    assert response.success?
+    assert_equal 'https://public.example/new', response.url
+    assert_nil response.body
+  end
+
   test 'limits redirect loops' do
     Resolv.stubs(:getaddresses).with('public.example').returns(['93.184.216.34'])
     stub_request(:get, 'https://public.example/repo').to_return(status: 302, headers: { 'Location' => '/repo' })
