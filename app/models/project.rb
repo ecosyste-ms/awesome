@@ -197,8 +197,8 @@ class Project < ApplicationRecord
 
   def check_url
     url.chomp!('/')
-    response = PublicHttp.get(url)
-    
+    response = PublicHttp.get(url, read_body: false)
+
     if response.status == 404
       destroy
       return
