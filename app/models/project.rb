@@ -180,6 +180,7 @@ class Project < ApplicationRecord
       return
     end
     check_url
+    return if destroyed?
     unless fetch_repository
       update_column(:last_sync_attempt_at, Time.current) unless destroyed?
       return
