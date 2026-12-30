@@ -27,9 +27,11 @@ ENV RUBY_YJIT_ENABLE=1
 # Will invalidate cache as soon as the Gemfile changes
 COPY Gemfile Gemfile.lock .ruby-version $APP_ROOT/
 
-RUN bundle config --global frozen 1 \
+RUN apk add --no-cache --virtual .commonmarker-build cargo "clang$(clang -dumpversion | cut -d. -f1)-libclang" \
+ && bundle config --global frozen 1 \
  && bundle config set without 'test' \
- && bundle install --jobs 2
+ && bundle install --jobs 2 \
+ && apk del .commonmarker-build
 
 # ========================================================
 # Application layer
