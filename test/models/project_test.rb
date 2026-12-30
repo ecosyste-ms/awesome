@@ -17,15 +17,16 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 'https://github.com/foo/bar', repo_url
   end
 
-  test "check_url deletes project when url returns 404" do
-    project = create(:project, url: 'https://github.com/user/nonexistent')
+  test "sync skips repository lookup when the project URL returns 404" do
+    project = create(:project, url: 'https://github.com/user/nonexistent', last_synced_at: nil)
     
     stub_request(:get, 'https://github.com/user/nonexistent')
       .to_return(status: 404, body: 'Not Found')
     
     assert_difference 'Project.count', -1 do
-      project.check_url
+      SyncProjectWorker.new.perform(project.id)
     end
+    assert_not_requested :get, project.repos_api_url
     
     assert_raises(ActiveRecord::RecordNotFound) do
       Project.find(project.id)
