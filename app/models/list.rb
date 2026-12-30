@@ -100,6 +100,25 @@ class List < ApplicationRecord
 
     ids = (new_ids + old_ids).uniq
     SyncListWorker.perform_bulk(ids.map { |id| [id] }) if ids.any?
+    ids
+  end
+
+  def self.sync_pushed(hour, excluding:)
+    lists = {}
+    scope = with_repository.where.not(last_synced_at: nil).where(last_sync_attempt_at: nil)
+    scope.where.not(id: excluding).where("url ILIKE 'https://github.com/%/%'").in_batches do |batch|
+      batch.pluck(:id, :url, :last_synced_at, Arel.sql("repository ->> 'default_branch'")).each do |id, url, synced, branch|
+        lists[[url.downcase.delete_prefix('https://github.com/'), branch]] = [id, synced] if branch.present?
+      end
+    end
+    return if lists.empty?
+
+    ids = Set.new
+    OpenDiggerPushes.each(hour) do |name, branch, pushed|
+      id, synced = lists[[name, branch]]
+      ids << id if id && pushed > synced
+    end
+    SyncListWorker.perform_bulk(ids.map { |id| [id] }) if ids.any?
   end
 
   def to_s
