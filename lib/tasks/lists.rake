@@ -1,7 +1,8 @@
 namespace :lists do
   desc 'sync lists'
   task sync: :environment do
-    List.sync_least_recently_synced
+    queued = List.sync_least_recently_synced
+    List.sync_pushed(2.hours.ago.utc, excluding: queued) if ENV['OPENDIGGER_ENABLED'] == 'true'
   end
 
   desc 'remove lists that have never resolved to a repository'
