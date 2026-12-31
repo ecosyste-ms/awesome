@@ -59,6 +59,54 @@ class ReadmeParser
     links
   end
 
+  def project_links(self_urls: [])
+    all_links = []
+
+    parse_links.each do |category, sub_categories|
+      sub_categories.each do |sub_category, links|
+        links.each do |link|
+          next unless link[:url].present?
+          next unless link[:url].start_with?('http')
+          next if self_link?(link[:url], self_urls)
+          link[:category] = category
+          link[:sub_category] = sub_category
+          url_parts = link[:url].split('#').first.split('?', 2)
+          url_parts[0] = url_parts[0].chomp('/')
+          link[:url] = url_parts.join('?')
+          all_links << link
+        end
+      end
+    end
+
+    all_links.uniq { |link| link[:url].downcase }
+  end
+
+  # Hosts whose bare root URL denotes a shared platform rather than a
+  # project-specific page. A homepage pointing at one of these roots must not
+  # exclude every project hosted on that platform.
+  SHARED_PLATFORM_HOSTS = %w[github.com gitlab.com bitbucket.org codeberg.org sourceforge.net].freeze
+
+  # Links into the project itself (anchors, contributing guides, its homepage)
+  # are not independent projects, but URLs that merely share it as a prefix are.
+  def self_link?(link_url, self_urls)
+    link = comparable_url(link_url)
+    Array(self_urls).any? do |self_url|
+      own = comparable_url(self_url)
+      next false if own.blank?
+
+      host, path = own.split('/', 2)
+      if SHARED_PLATFORM_HOSTS.include?(host) && (path.blank? || !path.include?('/'))
+        next link == own
+      end
+
+      link == own || link.start_with?("#{own}/")
+    end
+  end
+
+  def comparable_url(url)
+    url.to_s.downcase.sub(/\Ahttps?:\/\//, '').split(/[?#]/, 2).first.to_s.chomp('/')
+  end
+
   # README prose without code, HTML or URLs
   def text
     ListMarkdown::RENDERER.parse(readme).walk.filter_map { |node| node.string_content if node.type == :text }.join(' ').gsub(%r{https?://\S+}, ' ').squish
